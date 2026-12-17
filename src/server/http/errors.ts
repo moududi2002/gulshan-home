@@ -29,6 +29,8 @@ export class AppError extends Error {
     readonly code: AppErrorCode,
     message: string,
     readonly retryAfterSeconds?: number,
+    /** Extra machine-readable facts that are safe to show (e.g. the new total). */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "AppError";

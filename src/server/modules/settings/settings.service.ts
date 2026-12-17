@@ -30,6 +30,13 @@ const SCHEMAS = {
     slotCapacityPerZone: z.number().int().min(1).max(500),
     bookingDaysAhead: z.number().int().min(1).max(14),
   }),
+  sourcing: z.object({ maxStoresPerOrder: z.number().int().min(1).max(10) }),
+  sla_timers: z.object({
+    storeAcceptMinutes: z.number().int().min(1).max(240),
+    pickingMinutes: z.number().int().min(1).max(240),
+    riderPickupMinutes: z.number().int().min(1).max(240),
+    onlinePaymentPendingMinutes: z.number().int().min(1).max(240),
+  }),
   cart: z.object({
     maxLines: z.number().int().min(1).max(200),
     guestCartDays: z.number().int().min(1).max(90),
