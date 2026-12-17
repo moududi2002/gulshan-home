@@ -102,7 +102,7 @@ async function Work() {
                       href={mapsUrl(a.customer.address)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 inline-flex min-h-11 items-center font-medium text-green-800 underline"
+                      className="mt-1 flex min-h-11 w-fit items-center font-medium text-green-800 underline"
                     >
                       Open in Maps
                     </a>
