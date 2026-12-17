@@ -8,7 +8,7 @@ Hyperlocal groceries and daily essentials delivery for Gulshan 1, Gulshan 2 and 
 
 ## Stack
 
-Next.js (App Router) · TypeScript · Tailwind CSS v4 · Lucide · Vitest · (coming next) Drizzle ORM + PostgreSQL, Zod, Playwright.
+Next.js (App Router) · TypeScript · Tailwind CSS v4 · Lucide · Vitest · PostgreSQL 16 + Drizzle ORM · Zod · (coming next) Playwright.
 
 ## Getting started
 
@@ -16,25 +16,34 @@ Requirements: Node.js 22+ and pnpm 10 (`corepack enable`).
 
 ```bash
 pnpm install
-cp .env.example .env.local
-pnpm dev            # http://localhost:3000
+cp .env.example .env.local   # then set DATABASE_URL and MIGRATION_DATABASE_URL
+pnpm db:migrate              # create tables
+pnpm db:seed                 # roles, launch zones, categories, settings
+pnpm dev                     # http://localhost:3000
 ```
+
+PostgreSQL 16 is required. For the app's least-privilege database role see `scripts/db/app-role.sql`; schema decisions are in [`docs/adr/0002-database-schema.md`](docs/adr/0002-database-schema.md).
 
 Design tokens and base components can be reviewed at `/styleguide` (not indexed).
 
 ## Scripts
 
-| Command          | What it does                 |
-| ---------------- | ---------------------------- |
-| `pnpm dev`       | Start the development server |
-| `pnpm build`     | Production build             |
-| `pnpm lint`      | ESLint                       |
-| `pnpm typecheck` | TypeScript check             |
-| `pnpm test`      | Unit tests (Vitest)          |
-| `pnpm format`    | Format with Prettier         |
+| Command            | What it does                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`         | Start the development server                                                                  |
+| `pnpm build`       | Production build                                                                              |
+| `pnpm lint`        | ESLint                                                                                        |
+| `pnpm typecheck`   | TypeScript check                                                                              |
+| `pnpm test`        | Unit tests (Vitest)                                                                           |
+| `pnpm format`      | Format with Prettier                                                                          |
+| `pnpm db:generate` | New migration from schema changes                                                             |
+| `pnpm db:migrate`  | Apply migrations                                                                              |
+| `pnpm db:seed`     | Insert reference data (idempotent)                                                            |
+| `pnpm test:db`     | Database integration tests (needs `TEST_DATABASE_URL`, a database whose name contains `test`) |
 
 ## Rules that matter
 
 - Money is integer paisa everywhere. Format only at display time with `formatPaisa`.
+- Never edit an applied migration. Change `src/server/db/schema/`, run `pnpm db:generate`, commit the SQL.
 - Use design tokens only (see `src/app/globals.css`). Tailwind's default palette is disabled on purpose.
 - Never commit secrets. Only `.env.example` is tracked.
