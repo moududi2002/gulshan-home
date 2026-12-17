@@ -7,8 +7,13 @@ import { type Permission, type RoleKey, type Scope, SURFACE_ROLES, scopeFor } fr
 import type { Surface } from "./policy";
 import { getSession, type SessionUser } from "./session.service";
 
-/** Surfaces where a session must have passed two-factor verification. */
-export const MFA_REQUIRED_SURFACES: readonly Surface[] = ["admin"];
+/**
+ * Two-factor (TOTP) is required on the admin surface, and on the ops surface for
+ * ops managers (security skill: auth-otp-sessions.md).
+ */
+export function mfaRequired(surface: Surface, roleKeys: readonly RoleKey[]): boolean {
+  return surface === "admin" || (surface === "ops" && roleKeys.includes("ops_manager"));
+}
 
 /** The authenticated actor of one request, limited to the roles valid on its surface. */
 export type Principal = {
@@ -53,8 +58,7 @@ export async function requirePrincipal(db: Database, req: Request, surface: Surf
   if (!session) throw new AppError("unauthenticated", "Please sign in.");
   const principal = await loadPrincipal(db, session);
   if (principal.roles.length === 0) throw new AppError("forbidden", "You do not have access to this area.");
-  // Admin surface needs a completed second factor (TOTP) on this session.
-  if (MFA_REQUIRED_SURFACES.includes(surface) && !principal.mfaVerified) {
+  if (mfaRequired(surface, principal.roles) && !principal.mfaVerified) {
     throw new AppError("unauthenticated", "Two-factor verification is required.");
   }
   return principal;

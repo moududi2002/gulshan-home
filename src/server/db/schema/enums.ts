@@ -9,7 +9,7 @@ import { pgEnum } from "drizzle-orm/pg-core";
 // Identity
 export const userStatus = pgEnum("user_status", ["active", "disabled", "deleted"]);
 export const permissionScope = pgEnum("permission_scope", ["all", "own", "store", "assigned", "zone"]);
-export const otpPurpose = pgEnum("otp_purpose", ["login", "checkout", "phone_change"]);
+export const otpPurpose = pgEnum("otp_purpose", ["login", "checkout", "phone_change", "staff_login"]);
 export const sessionSurface = pgEnum("session_surface", [
   "shop",
   "admin",
