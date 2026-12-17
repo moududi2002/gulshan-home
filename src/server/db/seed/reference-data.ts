@@ -63,7 +63,7 @@ export const ROLE_SEED = [
   },
 ] as const;
 
-/** Launch zones. Fees stay 0 until the owner sets the real amounts in the admin panel. */
+/** Launch zones. Their fees live in versioned zone_pricing_rules (FINANCE_SEED). */
 export const ZONE_SEED = [
   { code: "GULSHAN_1", nameEn: "Gulshan 1", nameBn: "গুলশান ১", sortOrder: 1 },
   { code: "GULSHAN_2", nameEn: "Gulshan 2", nameBn: "গুলশান ২", sortOrder: 2 },
@@ -123,10 +123,28 @@ export const SETTING_SEED: { key: string; value: unknown; description: string }[
     description:
       "Payment methods live at launch; Nagad and SSLCommerz added when merchant accounts exist (PRD Q10)",
   },
-  {
-    key: "refunds",
-    value: { approvalRequiredAbovePaisa: null },
-    description:
-      "Refunds above this amount need ops_manager approval (PRD Q12). Amount to be set by the owner.",
-  },
 ];
+
+/**
+ * First versions of the financial configuration, as decided by the owner on 2026-12-18.
+ * Seeded only when no version exists yet; afterwards they change only through the admin panel.
+ */
+export const FINANCE_SEED = {
+  reason: "Initial values decided by the owner (2026-12-18)",
+  zonePricing: {
+    deliveryFeePaisa: 6_000, // ৳60
+    freeDeliveryMinSubtotalPaisa: 150_000, // free at ৳1,500 and above
+    smallOrderBelowSubtotalPaisa: 50_000, // below ৳500 ...
+    smallOrderFeePaisa: 3_000, // ... pays ৳30
+    minOrderSubtotalPaisa: 0,
+    codMaxOrderTotalPaisa: 500_000, // COD up to ৳5,000
+  },
+  riderPay: {
+    basePerDeliveryPaisa: 3_000, // ৳30 per completed delivery
+    distanceIncludedM: 0,
+    distanceRatePerKmPaisa: 0, // distance allowance: set by admin
+    peakWindows: [],
+    peakBonusPaisa: 0, // peak incentive: set by admin
+  },
+  refundPolicy: { approvalThresholdPaisa: 100_000 }, // above ৳1,000 needs ops_manager approval
+} as const;

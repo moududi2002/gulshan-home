@@ -12,6 +12,7 @@ import {
   payments,
   productVariants,
   products,
+  refundPolicies,
   refunds,
   roles,
   serviceZones,
@@ -19,6 +20,7 @@ import {
   stores,
   systemSettings,
   users,
+  zonePricingRules,
 } from "./schema";
 import { seedReferenceData } from "./seed/seed";
 import { CATEGORY_SEED, ROLE_SEED, ZONE_SEED } from "./seed/reference-data";
@@ -44,16 +46,41 @@ async function makeUser() {
   return u;
 }
 
+async function pricingFor(zone: string) {
+  const [rule] = await db.select().from(zonePricingRules).where(eq(zonePricingRules.zoneId, zone));
+  return {
+    zonePricingRuleId: rule.id,
+    pricingSnapshot: {
+      version: 1,
+      computedAt: new Date().toISOString(),
+      zonePricingRule: { ...rule },
+      breakdown: {},
+    } as never,
+  };
+}
+
+async function refundFields(amountPaisa: number) {
+  const [policy] = await db.select().from(refundPolicies);
+  return {
+    refundPolicyId: policy.id,
+    approvalThresholdPaisa: policy.approvalThresholdPaisa,
+    requiresApproval: amountPaisa > policy.approvalThresholdPaisa,
+  };
+}
+
 let orderSeq = 0;
 async function makeOrder(overrides: Partial<typeof orders.$inferInsert> = {}) {
   const user = await makeUser();
   orderSeq += 1;
+  const zone = await zoneId();
+  const pricing = await pricingFor(zone);
   const [o] = await db
     .insert(orders)
     .values({
       orderNo: `GH-TEST-${Date.now()}-${orderSeq}`,
       userId: user.id,
-      zoneId: await zoneId(),
+      zoneId: zone,
+      ...pricing,
       addressSnapshot: {
         recipientName: "A",
         recipientPhone: user.phone,
@@ -88,11 +115,19 @@ describe("reference seed", () => {
   });
 
   it("is idempotent and never overwrites admin changes", async () => {
-    await db.update(serviceZones).set({ baseDeliveryFeePaisa: 4_000 }).where(eq(serviceZones.code, "BANANI"));
+    await db.update(serviceZones).set({ nameEn: "Banani (edited)" }).where(eq(serviceZones.code, "BANANI"));
     const second = await seedReferenceData(db);
-    expect(second).toEqual({ roles: 0, zones: 0, categories: 0, settings: 0 });
+    expect(second).toEqual({
+      roles: 0,
+      zones: 0,
+      categories: 0,
+      settings: 0,
+      zonePricing: 0,
+      riderPay: 0,
+      refundPolicy: 0,
+    });
     const [banani] = await db.select().from(serviceZones).where(eq(serviceZones.code, "BANANI"));
-    expect(banani.baseDeliveryFeePaisa).toBe(4_000);
+    expect(banani.nameEn).toBe("Banani (edited)");
   });
 });
 
@@ -308,6 +343,7 @@ describe("orders and money", () => {
         orderId: o.id,
         amountPaisa: 1_000,
         reason: "x",
+        ...(await refundFields(1_000)),
         idempotencyKey: `r0-${o.id}`,
       }),
       CHECK,
@@ -329,6 +365,7 @@ describe("orders and money", () => {
       orderId: o.id,
       amountPaisa: 60_000,
       reason: "item missing",
+      ...(await refundFields(60_000)),
       idempotencyKey: `r1-${o.id}`,
     });
     // A failed refund does not count toward the limit.
@@ -338,6 +375,7 @@ describe("orders and money", () => {
       amountPaisa: 45_000,
       reason: "x",
       status: "failed",
+      ...(await refundFields(45_000)),
       idempotencyKey: `r2-${o.id}`,
     });
     await db.insert(refunds).values({
@@ -345,6 +383,7 @@ describe("orders and money", () => {
       orderId: o.id,
       amountPaisa: 45_000,
       reason: "rest",
+      ...(await refundFields(45_000)),
       idempotencyKey: `r3-${o.id}`,
     });
     await expectPgError(
@@ -353,6 +392,7 @@ describe("orders and money", () => {
         orderId: o.id,
         amountPaisa: 1,
         reason: "over",
+        ...(await refundFields(1)),
         idempotencyKey: `r4-${o.id}`,
       }),
       CHECK,
@@ -365,6 +405,7 @@ describe("orders and money", () => {
         orderId: other.id,
         amountPaisa: 1,
         reason: "wrong order",
+        ...(await refundFields(1)),
         idempotencyKey: `r5-${o.id}`,
       }),
       CHECK,

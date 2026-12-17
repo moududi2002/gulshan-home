@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, index, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, paisa, timestamps, tz } from "./_shared";
 import { paymentMethod, paymentStatus, refundStatus } from "./enums";
+import { refundPolicies } from "./finance";
 import { users } from "./identity";
 import { orders } from "./orders";
 
@@ -89,6 +90,12 @@ export const refunds = pgTable(
     status: refundStatus("status").notNull().default("requested"),
     providerRefundId: text("provider_refund_id"),
     idempotencyKey: text("idempotency_key").notNull(),
+    /** Refund policy version and threshold that applied when the refund was requested. */
+    refundPolicyId: uuid("refund_policy_id")
+      .notNull()
+      .references(() => refundPolicies.id, { onDelete: "restrict" }),
+    approvalThresholdPaisa: paisa("approval_threshold_paisa").notNull(),
+    requiresApproval: boolean("requires_approval").notNull(),
     requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
     approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
     approvedAt: tz("approved_at"),
@@ -101,5 +108,14 @@ export const refunds = pgTable(
     index("refunds_payment_idx").on(t.paymentId),
     index("refunds_order_idx").on(t.orderId),
     check("refunds_amount_pos", sql`${t.amountPaisa} > 0`),
+    check(
+      "refunds_requires_approval_consistent",
+      sql`${t.requiresApproval} = (${t.amountPaisa} > ${t.approvalThresholdPaisa})`,
+    ),
+    check(
+      "refunds_approved_before_processing",
+      sql`not ${t.requiresApproval} or ${t.status} in ('requested', 'rejected')
+        or (${t.approvedBy} is not null and ${t.approvedAt} is not null)`,
+    ),
   ],
 );

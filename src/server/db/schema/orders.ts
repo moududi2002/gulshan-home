@@ -25,6 +25,7 @@ import {
   substitutionStatus,
 } from "./enums";
 import { users } from "./identity";
+import { zonePricingRules } from "./finance";
 import { coupons } from "./promotions";
 import { stores } from "./stores";
 import { addresses, deliverySlots, serviceZones } from "./zones";
@@ -42,6 +43,35 @@ export type AddressSnapshot = {
   deliveryNote?: string | null;
   lat?: number | null;
   lng?: number | null;
+};
+
+/**
+ * Everything needed to explain an order's price later, frozen at checkout:
+ * the configuration versions used, their values and the computed breakdown.
+ */
+export type PricingSnapshot = {
+  version: 1;
+  computedAt: string;
+  zonePricingRule: {
+    id: string;
+    deliveryFeePaisa: number;
+    freeDeliveryMinSubtotalPaisa: number | null;
+    smallOrderBelowSubtotalPaisa: number | null;
+    smallOrderFeePaisa: number;
+    minOrderSubtotalPaisa: number;
+    codMaxOrderTotalPaisa: number | null;
+  };
+  breakdown: {
+    itemsSubtotalPaisa: number;
+    discountPaisa: number;
+    deliveryFeePaisa: number;
+    deliveryFeeWaived: boolean;
+    smallOrderFeePaisa: number;
+    vatPaisa: number;
+    roundingPaisa: number;
+    grandTotalPaisa: number;
+  };
+  coupon?: { id: string; code: string; discountPaisa: number } | null;
 };
 
 /**
@@ -79,6 +109,12 @@ export const orders = pgTable(
     roundingPaisa: paisa("rounding_paisa").notNull().default(0),
     grandTotalPaisa: paisa("grand_total_paisa").notNull(),
     couponId: uuid("coupon_id").references(() => coupons.id, { onDelete: "set null" }),
+    /** Pricing rule version used at checkout. Immutable (trigger). */
+    zonePricingRuleId: uuid("zone_pricing_rule_id")
+      .notNull()
+      .references(() => zonePricingRules.id, { onDelete: "restrict" }),
+    /** Frozen pricing configuration + breakdown at checkout. Immutable (trigger). */
+    pricingSnapshot: jsonb("pricing_snapshot").$type<PricingSnapshot>().notNull(),
     customerNote: text("customer_note"),
     idempotencyKey: text("idempotency_key").notNull(),
     /** Deadline for the customer to approve a price increase or substitution. */

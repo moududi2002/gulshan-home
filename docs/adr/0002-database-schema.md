@@ -41,4 +41,4 @@
 
 - Never edit a migration that has been applied anywhere. Change the schema files, run `pnpm db:generate`, commit the new SQL. CI fails if schema and migrations drift.
 - Database integration tests (`*.db.test.ts`) run against a real PostgreSQL with `pnpm test:db`; CI starts a `postgres:16` service for them.
-- Seed (`pnpm db:seed`) inserts only reference data (roles, 3 launch zones, 12 categories, business settings) and never overwrites admin edits. Zone fees are 0 until the owner sets them.
+- Seed (`pnpm db:seed`) inserts only reference data (roles, 3 launch zones, 12 categories, business settings, first versions of the financial configuration) and never overwrites admin edits. Fees moved to versioned tables in 2026-12: see `docs/financial-configuration.md`.

@@ -1,6 +1,6 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { serverEnv } from "../env";
+import { databaseEnv } from "../env";
 import * as schema from "./schema";
 
 export type Database = NodePgDatabase<typeof schema>;
@@ -14,7 +14,7 @@ const g = globalThis as Global;
 /** Shared connection pool. Reused across hot reloads in development. */
 export function getDb(): Database {
   if (g.__ghDb) return g.__ghDb;
-  const env = serverEnv();
+  const env = databaseEnv();
   const pool = new Pool({
     connectionString: env.DATABASE_URL,
     max: env.DATABASE_POOL_MAX,

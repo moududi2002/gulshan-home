@@ -4,6 +4,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   uniqueIndex,
@@ -15,9 +16,11 @@ import {
   codStatus,
   deliveryFailureReason,
   deliveryProofType,
+  riderEarningStatus,
   riderStatus,
   vehicleType,
 } from "./enums";
+import { riderPayRules } from "./finance";
 import { users } from "./identity";
 import { orders } from "./orders";
 
@@ -32,8 +35,6 @@ export const deliveryPersonnel = pgTable(
     status: riderStatus("status").notNull().default("offline"),
     /** Hash of the registered device id (riders log in from one bound device). */
     deviceIdHash: text("device_id_hash"),
-    /** Per-delivery earning rule in paisa; the earnings model is still to be decided. */
-    perDeliveryRatePaisa: paisa("per_delivery_rate_paisa"),
     ...timestamps(),
   },
   (t) => [index("delivery_personnel_status_idx").on(t.status)],
@@ -70,7 +71,8 @@ export const deliveryAssignments = pgTable(
     /** 4-digit delivery OTP, stored only as a hash. Never shown to riders or ops. */
     deliveryOtpHash: text("delivery_otp_hash"),
     otpAttempts: integer("otp_attempts").notNull().default(0),
-    earningPaisa: paisa("earning_paisa"),
+    /** Route distance for the distance allowance, recorded at delivery. */
+    distanceM: integer("distance_m"),
     ...timestamps(),
   },
   (t) => [
@@ -146,5 +148,54 @@ export const codCollections = pgTable(
       "cod_collections_reconciled_by",
       sql`${t.status} <> 'reconciled' or (${t.reconciledBy} is not null and ${t.reconciledAt} is not null)`,
     ),
+  ],
+);
+
+/**
+ * Rider pay for one completed delivery assignment, with the rule version that priced it.
+ * Created only for delivered assignments (checked by trigger); never for cancelled ones.
+ */
+export const riderEarnings = pgTable(
+  "rider_earnings",
+  {
+    id: id(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => deliveryAssignments.id, { onDelete: "restrict" }),
+    riderId: uuid("rider_id")
+      .notNull()
+      .references(() => deliveryPersonnel.userId, { onDelete: "restrict" }),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    payRuleId: uuid("pay_rule_id")
+      .notNull()
+      .references(() => riderPayRules.id, { onDelete: "restrict" }),
+    distanceM: integer("distance_m"),
+    basePaisa: paisa("base_paisa").notNull(),
+    distancePaisa: paisa("distance_paisa").notNull().default(0),
+    peakPaisa: paisa("peak_paisa").notNull().default(0),
+    bonusPaisa: paisa("bonus_paisa").notNull().default(0),
+    totalPaisa: paisa("total_paisa").notNull(),
+    status: riderEarningStatus("status").notNull().default("pending"),
+    /** Inputs and rule values used, for transparency in the rider app and disputes. */
+    breakdown: jsonb("breakdown").$type<Record<string, unknown>>().notNull(),
+    approvedBy: uuid("approved_by").references(() => users.id, { onDelete: "set null" }),
+    paidAt: tz("paid_at"),
+    voidReason: text("void_reason"),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("rider_earnings_assignment_uq").on(t.assignmentId),
+    index("rider_earnings_rider_created_idx").on(t.riderId, t.createdAt.desc()),
+    check(
+      "rider_earnings_total",
+      sql`${t.totalPaisa} = ${t.basePaisa} + ${t.distancePaisa} + ${t.peakPaisa} + ${t.bonusPaisa}`,
+    ),
+    check(
+      "rider_earnings_nonneg",
+      sql`${t.basePaisa} >= 0 and ${t.distancePaisa} >= 0 and ${t.peakPaisa} >= 0 and ${t.bonusPaisa} >= 0`,
+    ),
+    check("rider_earnings_void_reason", sql`${t.status} <> 'voided' or ${t.voidReason} is not null`),
   ],
 );

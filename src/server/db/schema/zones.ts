@@ -11,12 +11,13 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, id, paisa, polygon, timestamps, tz } from "./_shared";
+import { createdAt, id, polygon, timestamps, tz } from "./_shared";
 import { users } from "./identity";
 
 /**
  * Configurable delivery areas (Gulshan 1, Gulshan 2, Banani at launch).
  * Never hard-code zones in app code; read them from this table.
+ * Fees and limits are versioned in `zone_pricing_rules` (finance.ts), not here.
  */
 export const serviceZones = pgTable(
   "service_zones",
@@ -27,15 +28,6 @@ export const serviceZones = pgTable(
     nameBn: text("name_bn").notNull(),
     /** Optional boundary; when null, the zone is matched by the area the customer picks. */
     boundary: polygon("boundary"),
-    baseDeliveryFeePaisa: paisa("base_delivery_fee_paisa").notNull().default(0),
-    /** Subtotal at or above which delivery is free. Null = never free. */
-    freeDeliveryThresholdPaisa: paisa("free_delivery_threshold_paisa"),
-    /** Subtotal below which the small-order fee applies. Null = no small-order fee. */
-    smallOrderThresholdPaisa: paisa("small_order_threshold_paisa"),
-    smallOrderFeePaisa: paisa("small_order_fee_paisa").notNull().default(0),
-    minOrderPaisa: paisa("min_order_paisa").notNull().default(0),
-    /** Max COD order value; null = no limit. */
-    codLimitPaisa: paisa("cod_limit_paisa"),
     isActive: boolean("is_active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     ...timestamps(),
@@ -43,10 +35,6 @@ export const serviceZones = pgTable(
   (t) => [
     uniqueIndex("service_zones_code_uq").on(t.code),
     check("service_zones_code_format", sql`${t.code} ~ '^[A-Z0-9_]{2,40}$'`),
-    check(
-      "service_zones_fees_nonneg",
-      sql`${t.baseDeliveryFeePaisa} >= 0 and ${t.smallOrderFeePaisa} >= 0 and ${t.minOrderPaisa} >= 0`,
-    ),
   ],
 );
 
