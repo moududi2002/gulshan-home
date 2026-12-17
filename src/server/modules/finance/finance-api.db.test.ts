@@ -50,7 +50,11 @@ const zoneBody = () => ({
 
 beforeAll(async () => {
   await seedReferenceData(db);
-  const [z] = await db.select().from(serviceZones).where(eq(serviceZones.code, "BANANI"));
+  // A zone of its own: scheduled price changes must not reach the live zones other files use.
+  const [z] = await db
+    .insert(serviceZones)
+    .values({ code: "API_PRICING_TEST", nameEn: "API pricing test", nameBn: "পরীক্ষা", isActive: false })
+    .returning();
   zoneId = z.id;
 });
 afterAll(async () => {

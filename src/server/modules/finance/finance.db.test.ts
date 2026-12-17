@@ -148,7 +148,15 @@ describe("versioned configuration", () => {
   });
 
   it("applies the change immediately when no effective date is given", async () => {
-    const [z] = await db.select().from(serviceZones).where(eq(serviceZones.code, "BANANI"));
+    // A zone of its own, so live zones keep the launch prices for the other test files.
+    const [z] = await db
+      .insert(serviceZones)
+      .values({ code: "PRICING_TEST", nameEn: "Pricing test", nameBn: "পরীক্ষা", isActive: false })
+      .returning();
+    await scheduleZonePricing(db, admin, z.id, LAUNCH, {
+      reason: "Test zone launch",
+      effectiveFrom: minutes(-0.5),
+    });
     await scheduleZonePricing(
       db,
       admin,

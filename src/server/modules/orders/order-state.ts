@@ -71,6 +71,8 @@ const SYSTEM_MOVES = new Set([
   move("pending_payment", "payment_failed"),
   move("pending_payment", "cancelled"),
   move("awaiting_customer_approval", "sourcing"),
+  // Automatic progress from substitutions: a proposal needs the customer / all decided.
+  move("sourcing", "awaiting_customer_approval"),
   // Automatic progress from store actions: first store accepts / every line resolved.
   move("confirmed", "sourcing"),
   move("sourcing", "availability_confirmed"),

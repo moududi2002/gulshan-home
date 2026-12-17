@@ -1,4 +1,4 @@
-import { eq, isNull, sql } from "drizzle-orm";
+import { eq, inArray, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   auditLogs,
@@ -108,7 +108,9 @@ describe("reference seed", () => {
 
   it("creates roles, launch zones, categories and settings", async () => {
     expect(await db.$count(roles)).toBe(ROLE_SEED.length);
-    expect(await db.$count(serviceZones)).toBe(ZONE_SEED.length);
+    // Seeded codes only: other test files may add their own zones first.
+    const codes = ZONE_SEED.map((z) => z.code);
+    expect(await db.$count(serviceZones, inArray(serviceZones.code, codes))).toBe(ZONE_SEED.length);
     // Root categories only: other test files may add sub-categories first.
     expect(await db.$count(categories, isNull(categories.parentId))).toBe(CATEGORY_SEED.length);
     const [hours] = await db.select().from(systemSettings).where(eq(systemSettings.key, "operating_hours"));

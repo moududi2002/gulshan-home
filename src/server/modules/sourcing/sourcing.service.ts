@@ -29,9 +29,9 @@ const HOLDING = ["pending", "allocated", "available", "price_changed"] as const;
 /** Line states that count as resolved for "availability confirmed". */
 const RESOLVED = ["picked", "removed", "substituted", "available"] as const;
 
-type Actor = { principal: Principal; meta?: RequestMeta };
+export type Actor = { principal: Principal; meta?: RequestMeta };
 
-function audit(
+export function audit(
   tx: DbOrTx,
   actor: Actor,
   action: string,
@@ -215,7 +215,7 @@ export async function markReady(
 
 // ---------- lines ----------
 
-async function releaseLine(tx: DbOrTx, offerId: string | null, qty: number, noStockLeft: boolean) {
+export async function releaseLine(tx: DbOrTx, offerId: string | null, qty: number, noStockLeft: boolean) {
   if (!offerId) return;
   await tx
     .update(storeOffers)
@@ -254,7 +254,8 @@ export async function pickLine(
       storeIds: item.storeId ? [item.storeId] : [],
       zoneId: order.zoneId,
     });
-    if (order.status !== "sourcing")
+    // Stores keep picking other items while the customer decides on a substitute.
+    if (!["sourcing", "awaiting_customer_approval"].includes(order.status))
       throw new AppError("conflict", "This order is not being picked right now.");
     if (item.fulfilmentStatus !== "allocated")
       throw new AppError("conflict", "This item was already handled.");
@@ -347,7 +348,7 @@ export async function removeLine(
   await maybeAvailabilityConfirmed(db, orderId, now);
 }
 
-async function maybeAvailabilityConfirmed(db: Database, orderId: string, now: Date) {
+export async function maybeAvailabilityConfirmed(db: Database, orderId: string, now: Date) {
   const [o] = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId));
   if (o?.status !== "sourcing") return;
   const open = await db.$count(
@@ -362,10 +363,10 @@ async function maybeAvailabilityConfirmed(db: Database, orderId: string, now: Da
   if (open === 0 && kept > 0) await tryAuto(db, orderId, "availability_confirmed", "all_items_resolved", now);
 }
 
-async function tryAuto(
+export async function tryAuto(
   db: Database,
   orderId: string,
-  to: "sourcing" | "availability_confirmed",
+  to: "sourcing" | "availability_confirmed" | "awaiting_customer_approval",
   label: string,
   now: Date,
 ) {

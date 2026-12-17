@@ -150,6 +150,7 @@ async function placeOrderTx(
       variantId: cartItems.variantId,
       quantity: cartItems.quantity,
       substitutionPreference: cartItems.substitutionPreference,
+      substituteVariantId: cartItems.substituteVariantId,
       productId: products.id,
       nameEn: products.nameEn,
       label: productVariants.label,
@@ -380,6 +381,7 @@ async function placeOrderTx(
         costPricePaisa: o.costPricePaisa,
         fulfilmentStatus: "allocated" as const,
         substitutionPreference: l.substitutionPreference,
+        substituteVariantId: l.substitutionPreference === "specific_item" ? l.substituteVariantId : null,
       };
     }),
   );

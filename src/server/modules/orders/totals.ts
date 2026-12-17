@@ -15,7 +15,10 @@ export async function recalcOrderTotals(tx: DbOrTx, orderId: string) {
     .select({ subtotal: sql<number>`coalesce(sum(${orderItems.lineTotalPaisa}), 0)::bigint` })
     .from(orderItems)
     .where(
-      and(eq(orderItems.orderId, orderId), notInArray(orderItems.fulfilmentStatus, ["removed", "not_found"])),
+      and(
+        eq(orderItems.orderId, orderId),
+        notInArray(orderItems.fulfilmentStatus, ["removed", "not_found", "substituted"]),
+      ),
     );
   const [{ codRoundToTaka }, { feeAdjustment }] = await Promise.all([
     getSetting(tx, "payments"),
