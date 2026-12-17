@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+/*
+ * Gulshan Home design tokens.
+ * Source of truth: .claude/skills/gulshanhome-design-system/references/tokens.md
+ * Components must use these tokens only — no raw hex or arbitrary values.
+ */
+:root {
+  /* Brand green */
+  --gh-green-50: #eef5f0;
+  --gh-green-100: #d6e8dc;
+  --gh-green-300: #8dbf9f;
+  --gh-green-600: #2a7349;
+  --gh-green-700: #1f5d3a;
+  --gh-green-800: #174a2e;
+  --gh-green-900: #0f3320;
+
+  /* Saffron accent (max one accent element per viewport) */
+  --gh-saffron-100: #fbefd6;
+  --gh-saffron-500: #e2a33b;
+  --gh-saffron-700: #9a6512;
+
+  /* Neutrals */
+  --gh-cream-50: #fbf8f2;
+  --gh-white: #ffffff;
+  --gh-stone-100: #f3efe7;
+  --gh-stone-200: #e7e2d8;
+  --gh-stone-400: #b9b2a4;
+  --gh-ink-600: #5b6157;
+  --gh-ink-900: #1c1f1a;
+
+  /* Semantic */
+  --gh-success-50: #eaf5ee;
+  --gh-success-600: #2e7d4f;
+  --gh-warning-50: #fff4e0;
+  --gh-warning-600: #8f5600;
+  --gh-danger-50: #fcebea;
+  --gh-danger-600: #b3261e;
+  --gh-info-50: #e8f1f8;
+  --gh-info-600: #1e5a8a;
+
+  /* Shadows */
+  --gh-shadow-card: 0 1px 2px rgb(28 31 26 / 0.04), 0 2px 8px rgb(28 31 26 / 0.06);
+  --gh-shadow-overlay: 0 8px 32px rgb(28 31 26 / 0.16);
+
+  /* Motion */
+  --gh-duration-micro: 120ms;
+  --gh-duration-standard: 200ms;
+  --gh-duration-large: 320ms;
+  --gh-ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --gh-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Reset Tailwind's default palette so only brand tokens exist. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --font-*: initial;
+  --breakpoint-*: initial;
+
+  --breakpoint-sm: 40rem; /* 640px */
+  --breakpoint-md: 48rem; /* 768px */
+  --breakpoint-lg: 64rem; /* 1024px */
+  --breakpoint-xl: 80rem; /* 1280px */
+  --breakpoint-2xl: 96rem; /* 1536px */
+}
+
+@theme inline {
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-brand: var(--gh-green-700);
+  --color-brand-hover: var(--gh-green-800);
+  --color-green-50: var(--gh-green-50);
+  --color-green-100: var(--gh-green-100);
+  --color-green-300: var(--gh-green-300);
+  --color-green-600: var(--gh-green-600);
+  --color-green-700: var(--gh-green-700);
+  --color-green-800: var(--gh-green-800);
+  --color-green-900: var(--gh-green-900);
+
+  --color-saffron-100: var(--gh-saffron-100);
+  --color-saffron-500: var(--gh-saffron-500);
+  --color-saffron-700: var(--gh-saffron-700);
+
+  --color-cream: var(--gh-cream-50);
+  --color-white: var(--gh-white);
+  --color-stone-100: var(--gh-stone-100);
+  --color-stone-200: var(--gh-stone-200);
+  --color-stone-400: var(--gh-stone-400);
+  --color-ink-600: var(--gh-ink-600);
+  --color-ink-900: var(--gh-ink-900);
+
+  --color-success-50: var(--gh-success-50);
+  --color-success-600: var(--gh-success-600);
+  --color-warning-50: var(--gh-warning-50);
+  --color-warning-600: var(--gh-warning-600);
+  --color-danger-50: var(--gh-danger-50);
+  --color-danger-600: var(--gh-danger-600);
+  --color-info-50: var(--gh-info-50);
+  --color-info-600: var(--gh-info-600);
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  /* Hind Siliguri is a per-glyph fallback so ৳ and Bangla words inside English text render correctly. */
+  --font-sans: var(--font-inter), var(--font-hind-siliguri), system-ui, sans-serif;
+  --font-bangla: var(--font-hind-siliguri), "Noto Sans Bengali", sans-serif;
+
+  --container-content: 75rem; /* 1200px max content width */
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  --shadow-card: var(--gh-shadow-card);
+  --shadow-overlay: var(--gh-shadow-overlay);
+
+  --ease-enter: var(--gh-ease-enter);
+  --ease-exit: var(--gh-ease-exit);
+
+  /* Type scale: size / line-height */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-h3: 1.125rem;
+  --text-h3--line-height: 1.625rem;
+  --text-price: 1.125rem;
+  --text-price--line-height: 1.5rem;
+  --text-h2: 1.5rem;
+  --text-h2--line-height: 2rem;
+  --text-h1: 2rem;
+  --text-h1--line-height: 2.5rem;
+  --text-display: 2.5rem;
+  --text-display--line-height: 3rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--gh-cream-50);
+    color: var(--gh-ink-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [lang="bn"] {
+    font-family: var(--font-bangla);
+    line-height: 1.7;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--gh-green-600);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
