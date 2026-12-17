@@ -94,7 +94,15 @@ export const SETTING_SEED: { key: string; value: unknown; description: string }[
   },
   {
     key: "delivery_modes",
-    value: { scheduledSlotMinutes: 60, slotCutoffMinutes: 45, asapEnabled: true, asapTargetMinutes: 45 },
+    value: {
+      scheduledSlotMinutes: 60,
+      slotCutoffMinutes: 45,
+      asapEnabled: true,
+      asapTargetMinutes: 45,
+      // Orders per zone per slot at launch (proposed default; owner can change it in settings).
+      slotCapacityPerZone: 8,
+      bookingDaysAhead: 3,
+    },
     description: "Scheduled 1-hour slots plus ASAP when riders are free (PRD Q2)",
   },
   {

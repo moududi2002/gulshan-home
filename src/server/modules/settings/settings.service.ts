@@ -13,6 +13,23 @@ const SCHEMAS = {
     enabledMethods: z.array(z.enum(["cod", "bkash", "nagad", "sslcommerz"])).min(1),
     codRoundToTaka: z.boolean(),
   }),
+  operating_hours: z.object({
+    timezone: z.literal("Asia/Dhaka"),
+    open: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    close: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  }),
+  delivery_modes: z.object({
+    scheduledSlotMinutes: z.number().int().min(15).max(240),
+    slotCutoffMinutes: z
+      .number()
+      .int()
+      .min(0)
+      .max(24 * 60),
+    asapEnabled: z.boolean(),
+    asapTargetMinutes: z.number().int().min(10).max(240),
+    slotCapacityPerZone: z.number().int().min(1).max(500),
+    bookingDaysAhead: z.number().int().min(1).max(14),
+  }),
   cart: z.object({
     maxLines: z.number().int().min(1).max(200),
     guestCartDays: z.number().int().min(1).max(90),
