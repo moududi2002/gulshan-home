@@ -104,7 +104,7 @@ const row = async (id: string) => (await db.select().from(outboxEvents).where(eq
 describe("outbox worker", () => {
   it("delivers each event once, even with two workers claiming together", async () => {
     const evs = await Promise.all([1, 2, 3].map((i) => event("test.noop", { i })));
-    const now = new Date();
+    const now = new Date(Date.now() + 1_000);
     const [a, b] = await Promise.all([claimBatch(db, now, 2), claimBatch(db, now, 2)]);
     const ids = [...a, ...b].map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -125,7 +125,7 @@ describe("outbox worker", () => {
       to: "sourcing",
       actor: "system",
     });
-    await dispatchOutbox(db);
+    await dispatchOutbox(db, new Date(Date.now() + 1_000));
     // Retrying the same event cannot double the message.
     await HANDLERS["order.status_changed"](db, ev, new Date());
     const sent = await db
@@ -174,7 +174,7 @@ describe("outbox worker", () => {
       .update(outboxEvents)
       .set({ status: "processing", lockedAt: new Date(Date.now() - 10 * 60_000) })
       .where(eq(outboxEvents.id, ev.id));
-    const tick = await runTick(db);
+    const tick = await runTick(db, new Date(Date.now() + 1_000));
     expect(tick.releasedStuck).toBeGreaterThanOrEqual(1);
     expect((await row(ev.id)).status).toBe("done");
   });
