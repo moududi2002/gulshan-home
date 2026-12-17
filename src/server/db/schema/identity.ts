@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -27,6 +28,8 @@ export const users = pgTable(
     /** TOTP secret for staff 2FA, encrypted by the app with a key from the environment. Never plain. */
     totpSecretEnc: text("totp_secret_enc"),
     totpEnabledAt: tz("totp_enabled_at"),
+    /** Last accepted TOTP time step: a code can never be used twice (replay protection). */
+    totpLastStep: bigint("totp_last_step", { mode: "number" }),
     lastLoginAt: tz("last_login_at"),
     deletedAt: tz("deleted_at"),
     ...timestamps(),

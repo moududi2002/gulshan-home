@@ -34,6 +34,8 @@ const serverEnvSchema = databaseEnvSchema.extend({
   /** SMS gateway. "console" prints codes and works only in development with DEV_OTP_LOG=true. */
   SMS_PROVIDER: z.enum(["none", "console"]).default("none"),
   DEV_OTP_LOG: z.enum(["true", "false"]).default("false"),
+  /** 32 random bytes, base64. Encrypts staff TOTP secrets. Required for staff two-factor. */
+  TOTP_ENC_KEY: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

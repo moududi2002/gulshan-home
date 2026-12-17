@@ -21,3 +21,14 @@ export const otpVerifySchema = z.strictObject({
   challengeId: z.uuid(),
   code: z.string().regex(/^\d{6}$/),
 });
+
+export const staffSurface = z.enum(["admin", "ops", "store", "rider", "support"]);
+
+export const staffOtpVerifySchema = otpVerifySchema.extend({ surface: staffSurface });
+
+export const totpEnrollSchema = z.strictObject({ surface: staffSurface });
+
+export const totpVerifySchema = z.strictObject({
+  surface: staffSurface,
+  code: z.string().regex(/^\d{6}$/),
+});
