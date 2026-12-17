@@ -7,10 +7,12 @@ export type PriceTagProps = {
   compareAt?: Paisa;
   /** Unit label, e.g. "kg" renders as "৳120/kg". */
   perUnit?: string;
+  /** Hide the "N% off" text, e.g. when a card already shows a discount badge. */
+  hideDiscount?: boolean;
   className?: string;
 };
 
-export function PriceTag({ price, compareAt, perUnit, className }: PriceTagProps) {
+export function PriceTag({ price, compareAt, perUnit, hideDiscount = false, className }: PriceTagProps) {
   const off = compareAt ? discountPercent(compareAt, price) : 0;
 
   return (
@@ -25,7 +27,9 @@ export function PriceTag({ price, compareAt, perUnit, className }: PriceTagProps
             <span className="sr-only">Was </span>
             {formatPaisa(compareAt)}
           </s>
-          <span className="text-caption font-medium text-saffron-700">{off}% off</span>
+          {hideDiscount ? null : (
+            <span className="text-caption font-medium text-saffron-700">{off}% off</span>
+          )}
         </>
       ) : null}
     </div>

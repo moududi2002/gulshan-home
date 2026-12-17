@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { PriceTag } from "@/components/ui/price-tag";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPaisa } from "@/lib/money";
+import { ProductDemo } from "./product-demo";
 
 export const metadata: Metadata = {
   title: "Design system",
@@ -148,6 +149,9 @@ export default function StyleguidePage() {
             </div>
           ))}
         </div>
+      </Section>
+      <Section title="Header and product cards">
+        <ProductDemo />
       </Section>
     </main>
   );
