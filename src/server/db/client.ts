@@ -21,10 +21,8 @@ export function getDb(): Database {
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
     application_name: "gulshan-home",
-  });
-  // Every session works in UTC; Asia/Dhaka conversion happens only for display.
-  pool.on("connect", (client) => {
-    void client.query("SET TIME ZONE 'UTC'");
+    // Every session works in UTC; Asia/Dhaka conversion happens only for display.
+    options: "-c TimeZone=UTC",
   });
   g.__ghPool = pool;
   g.__ghDb = drizzle(pool, { schema });

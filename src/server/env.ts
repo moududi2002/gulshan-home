@@ -11,6 +11,15 @@ const serverEnvSchema = z.object({
     .min(1, "DATABASE_URL is required")
     .refine((v) => /^postgres(ql)?:\/\//.test(v), "DATABASE_URL must be a postgres:// URL"),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  /** Public origin of the site; state-changing requests must come from it (CSRF defence). */
+  NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
+  /** Secret pepper for OTP hashes (HMAC-SHA256). At least 32 random characters. */
+  OTP_PEPPER: z.string().min(32, "OTP_PEPPER must be at least 32 characters"),
+  /** Set to "true" only behind Nginx, which sets X-Real-IP. Otherwise client IP headers are ignored. */
+  TRUST_PROXY: z.enum(["true", "false"]).default("false"),
+  /** SMS gateway. "console" prints codes and works only in development with DEV_OTP_LOG=true. */
+  SMS_PROVIDER: z.enum(["none", "console"]).default("none"),
+  DEV_OTP_LOG: z.enum(["true", "false"]).default("false"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -25,6 +34,14 @@ export function serverEnv(): ServerEnv {
     const fields = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
     throw new Error(`Invalid server environment: ${fields}`);
   }
+  if (parsed.data.NODE_ENV === "production" && parsed.data.DEV_OTP_LOG === "true") {
+    throw new Error("Invalid server environment: DEV_OTP_LOG must not be enabled in production");
+  }
   cached = parsed.data;
   return cached;
+}
+
+/** Test helper: forget the cached environment so changed process.env values are re-read. */
+export function resetServerEnvCache() {
+  cached = undefined;
 }
