@@ -43,6 +43,12 @@ export async function cartRequest(method: "PUT" | "DELETE", path: string, body?:
  */
 export function CartProvider({ initial, children }: { initial: ClientCart; children: ReactNode }) {
   const [cart, setCart] = useState(initial);
+  // A server refresh (sign-in, order placed) sends a new cart: adopt it.
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setCart(initial);
+  }
   const [pending, setPending] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
   const seq = useRef<Record<string, number>>({});

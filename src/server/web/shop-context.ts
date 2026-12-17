@@ -20,5 +20,11 @@ export const getShopContext = cache(async () => {
   const guestToken = jar.get(CART_COOKIE)?.value;
   const owner: CartOwner | null = session ? { userId: session.userId } : guestToken ? { guestToken } : null;
   const cart = await getCartView(db, owner);
-  return { db, userId: session?.userId ?? null, cart, zoneCode: cart.zone?.code ?? null };
+  return {
+    db,
+    userId: session?.userId ?? null,
+    phone: session?.phone ?? null,
+    cart,
+    zoneCode: cart.zone?.code ?? null,
+  };
 });
