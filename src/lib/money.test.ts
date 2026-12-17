@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPaisa } from "./money";
+import { discountPercent, formatPaisa } from "./money";
 
 describe("formatPaisa", () => {
   it("formats whole taka without decimals", () => {
@@ -21,5 +21,22 @@ describe("formatPaisa", () => {
   it("rejects non-integer input", () => {
     expect(() => formatPaisa(12.5)).toThrow(TypeError);
     expect(() => formatPaisa(Number.NaN)).toThrow(TypeError);
+  });
+});
+
+describe("discountPercent", () => {
+  it("rounds down to a whole percent", () => {
+    expect(discountPercent(30000, 25500)).toBe(15);
+    expect(discountPercent(9900, 6600)).toBe(33);
+  });
+
+  it("returns 0 when there is no discount", () => {
+    expect(discountPercent(10000, 10000)).toBe(0);
+    expect(discountPercent(10000, 12000)).toBe(0);
+    expect(discountPercent(0, 0)).toBe(0);
+  });
+
+  it("rejects non-integer amounts", () => {
+    expect(() => discountPercent(100.5, 50)).toThrow(TypeError);
   });
 });

@@ -22,3 +22,12 @@ export function formatPaisa(amount: Paisa): string {
   const text = paisa === 0 ? takaText : `${takaText}.${String(paisa).padStart(2, "0")}`;
   return `${negative ? "−" : ""}৳${text}`;
 }
+
+/** Whole-number percentage saved between a compare-at price and the selling price, rounded down. */
+export function discountPercent(compareAt: Paisa, price: Paisa): number {
+  if (!Number.isSafeInteger(compareAt) || !Number.isSafeInteger(price)) {
+    throw new TypeError("discountPercent expects integer paisa amounts");
+  }
+  if (compareAt <= 0 || price >= compareAt) return 0;
+  return Math.floor(((compareAt - price) * 100) / compareAt);
+}

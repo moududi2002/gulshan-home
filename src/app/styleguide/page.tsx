@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { CircleCheck, Clock, ShoppingBasket, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PriceTag } from "@/components/ui/price-tag";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatPaisa } from "@/lib/money";
 
 export const metadata: Metadata = {
@@ -106,6 +109,44 @@ export default function StyleguidePage() {
           </Badge>
           <Badge tone="offer">10% off</Badge>
           <Badge>500 g</Badge>
+        </div>
+      </Section>
+
+      <Section title="Inputs">
+        <div className="grid max-w-3xl gap-6 sm:grid-cols-2">
+          <Input label="Full name" placeholder="Your name" autoComplete="name" />
+          <Input
+            label="Mobile number"
+            prefix="+880"
+            inputMode="numeric"
+            placeholder="1XXX-XXXXXX"
+            hint="We send a one-time code to this number."
+          />
+          <Input label="House / road" defaultValue="Road 11" error="Please add your house number." />
+          <Input label="Delivery area" defaultValue="Gulshan 2" readOnly />
+          <Input label="Coupon" disabled placeholder="Not available" />
+          <Input label="Cash change needed" prefix="৳" inputMode="numeric" placeholder="0" />
+        </div>
+      </Section>
+
+      <Section title="Prices">
+        <div className="flex flex-col gap-3">
+          <PriceTag price={8500} />
+          <PriceTag price={25500} compareAt={30000} />
+          <PriceTag price={12000} perUnit="kg" />
+          <PriceTag price={125050} />
+        </div>
+      </Section>
+
+      <Section title="Loading skeleton">
+        <div className="grid max-w-md grid-cols-2 gap-4">
+          {[0, 1].map((i) => (
+            <div key={i} className="rounded-lg border border-stone-200 bg-white p-3">
+              <Skeleton className="aspect-square w-full rounded-md" />
+              <Skeleton className="mt-3 h-4 w-3/4" />
+              <Skeleton className="mt-2 h-4 w-1/3" />
+            </div>
+          ))}
         </div>
       </Section>
     </main>
