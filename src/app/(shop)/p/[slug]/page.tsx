@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Package } from "lucide-react";
 import { Container } from "@/components/shop/container";
 import { ProductBuyBox } from "@/components/shop/product-buy-box";
@@ -22,6 +23,7 @@ async function load(slug: string, zone?: string) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
+  await connection(); // reads the live catalog, never at build time
   const p = await load((await params).slug);
   return { title: p.nameEn, description: p.descriptionEn ?? undefined };
 }

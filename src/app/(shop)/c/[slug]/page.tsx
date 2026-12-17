@@ -3,6 +3,7 @@ import { PageSkeleton } from "@/components/shop/page-skeleton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { AreaNotice } from "@/components/shop/area-notice";
 import { Container } from "@/components/shop/container";
 import { EmptyState } from "@/components/shop/empty-state";
@@ -23,6 +24,7 @@ function find(tree: CategoryNode[], slug: string, trail: CategoryNode[] = []): C
 }
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
+  await connection(); // reads the live catalog, never at build time
   const trail = find(await getCategoryTree(getDb()), (await params).slug);
   return { title: trail?.at(-1)?.nameEn ?? "Category" };
 }
