@@ -177,7 +177,20 @@ export function CheckoutForm({
     day ?? (firstSlot ? dhakaDayKey(slots.find((x) => x.id === firstSlot)!.startsAt) : days[0]?.[0]);
 
   // Summary: the server's confirmed numbers win; otherwise its cash-on-delivery estimate.
-  const shown: Breakdown | null = confirmed ?? (est ? { ...est } : null);
+  // With a coupon, show our best estimate of the discounted total; the server still decides.
+  const withCoupon = (b: Breakdown): Breakdown => {
+    if (!coupon) return b;
+    const discount = Math.min(coupon.discountPaisa, b.itemsSubtotalPaisa);
+    const waive = coupon.freeDelivery && !b.deliveryFeeWaived ? b.deliveryFeePaisa : 0;
+    return {
+      ...b,
+      discountPaisa: discount,
+      deliveryFeePaisa: b.deliveryFeePaisa - waive,
+      deliveryFeeWaived: b.deliveryFeeWaived || waive > 0,
+      grandTotalPaisa: Math.max(0, b.grandTotalPaisa - discount - waive),
+    };
+  };
+  const shown: Breakdown | null = confirmed ?? (est ? withCoupon({ ...est }) : null);
   const blockers = est?.blockers ?? [];
   const lineIssues = cart.lines.some((l) => l.issues.length > 0);
 
@@ -591,14 +604,11 @@ export function CheckoutForm({
         {shown ? (
           <dl className="mt-4 space-y-2">
             <Row label={`Items (${cart.itemCount})`} value={formatPaisa(shown.itemsSubtotalPaisa)} />
-            {coupon && !confirmed ? (
-              <Row
-                label={`Coupon ${coupon.code}`}
-                value={coupon.freeDelivery ? "Free delivery" : `−${formatPaisa(coupon.discountPaisa)}`}
-              />
-            ) : null}
             {shown.discountPaisa > 0 ? (
-              <Row label="Discount" value={`−${formatPaisa(shown.discountPaisa)}`} />
+              <Row
+                label={coupon ? `Coupon ${coupon.code}` : "Discount"}
+                value={`−${formatPaisa(shown.discountPaisa)}`}
+              />
             ) : null}
             <Row
               label="Delivery"
@@ -615,11 +625,7 @@ export function CheckoutForm({
               />
             ) : null}
             <div className="border-t border-stone-200 pt-3">
-              <Row
-                strong
-                label={confirmed ? "Total to pay" : coupon ? "Total before coupon" : "Total to pay"}
-                value={formatPaisa(shown.grandTotalPaisa)}
-              />
+              <Row strong label="Total to pay" value={formatPaisa(shown.grandTotalPaisa)} />
             </div>
           </dl>
         ) : null}

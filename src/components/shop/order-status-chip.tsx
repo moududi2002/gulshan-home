@@ -11,7 +11,7 @@ const TONE = {
 } as const;
 
 /** Order status as text plus icon (never colour alone). */
-export function OrderStatusChip({ status }: { status: OrderStatusName }) {
+export function OrderStatusChip({ status, staff = false }: { status: OrderStatusName; staff?: boolean }) {
   const { cls, Icon } = TONE[statusTone(status)];
   return (
     <span
@@ -21,7 +21,7 @@ export function OrderStatusChip({ status }: { status: OrderStatusName }) {
       )}
     >
       <Icon className="size-3.5" aria-hidden />
-      {STATUS_LABEL[status]}
+      {staff && status === "awaiting_customer_approval" ? "Waiting for customer" : STATUS_LABEL[status]}
     </span>
   );
 }

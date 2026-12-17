@@ -3,6 +3,8 @@
  * products, prices and two demo stores per area) so the storefront can be clicked through.
  * Never run against production: it refuses unless NODE_ENV is not "production" and
  * ALLOW_DEMO_SEED=true. Every row it creates has a slug starting with "demo-".
+ * Also creates demo staff accounts (phone numbers +880170000000X, see DEMO_STAFF) so the
+ * staff panels can be tried with the development OTP log.
  * Usage: ALLOW_DEMO_SEED=true pnpm db:seed:demo
  */
 import { existsSync } from "node:fs";
@@ -10,13 +12,28 @@ import { eq, inArray } from "drizzle-orm";
 import { closeDb, getDb } from "../../src/server/db/client";
 import {
   categories,
+  deliveryPersonnel,
   products,
   productVariants,
+  roles,
   serviceZones,
+  staffZones,
   storeOffers,
+  storeStaff,
   stores,
+  userRoles,
+  users,
 } from "../../src/server/db/schema";
 import { seedReferenceData } from "../../src/server/db/seed/seed";
+
+/** Demo staff: one per panel. Admin and ops manager set up an authenticator app on first sign-in. */
+const DEMO_STAFF = [
+  { phone: "+8801700000001", name: "Demo Ops Agent", role: "ops_agent" },
+  { phone: "+8801700000002", name: "Demo Store Staff", role: "store_staff" },
+  { phone: "+8801700000003", name: "Demo Rider", role: "rider" },
+  { phone: "+8801700000004", name: "Demo Admin", role: "admin" },
+  { phone: "+8801700000005", name: "Demo Ops Manager", role: "ops_manager" },
+] as const;
 
 type Item = [
   slug: string,
@@ -134,6 +151,25 @@ async function main() {
       }
     }
     console.log(`Demo catalogue ready (${added} new products).`);
+
+    for (const st of DEMO_STAFF) {
+      const [role] = await db.select().from(roles).where(eq(roles.key, st.role));
+      await db.insert(users).values({ phone: st.phone, name: st.name }).onConflictDoNothing();
+      const [u] = await db.select().from(users).where(eq(users.phone, st.phone));
+      await db.insert(userRoles).values({ userId: u.id, roleId: role.id }).onConflictDoNothing();
+      if (st.role === "ops_agent" || st.role === "ops_manager" || st.role === "rider")
+        for (const z of zones)
+          await db.insert(staffZones).values({ userId: u.id, zoneId: z.id }).onConflictDoNothing();
+      if (st.role === "store_staff")
+        for (const s of demoStores.filter((x) => x.slug.startsWith("demo-")))
+          await db.insert(storeStaff).values({ storeId: s.id, userId: u.id }).onConflictDoNothing();
+      if (st.role === "rider")
+        await db
+          .insert(deliveryPersonnel)
+          .values({ userId: u.id, status: "available" })
+          .onConflictDoNothing();
+    }
+    console.log(`Demo staff ready: ${DEMO_STAFF.map((s) => `${s.role} ${s.phone}`).join(", ")}.`);
   } finally {
     await closeDb();
   }

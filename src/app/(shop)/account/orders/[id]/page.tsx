@@ -19,7 +19,7 @@ import { formatDateTime, formatDay, formatWindow } from "@/lib/dhaka-time";
 import { formatPaisa } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { isAppError } from "@/server/http/errors";
-import { getMyOrder } from "@/server/modules/orders/orders.query";
+import { getMyDeliveryCode, getMyOrder } from "@/server/modules/orders/orders.query";
 import { listOrderSubstitutions } from "@/server/modules/sourcing/substitution.service";
 import { param } from "@/server/web/page-params";
 import { getShopContext } from "@/server/web/shop-context";
@@ -67,6 +67,7 @@ async function OrderContent({ params, searchParams }: PageProps<"/account/orders
   }
 
   const status = order.status as OrderStatusName;
+  const deliveryCode = await getMyDeliveryCode(db, userId, order.id, status);
   const step = trackStep(status);
   const pending = subs.filter((s) => s.status === "proposed" && s.requiresApproval);
   const a = order.address;
@@ -101,6 +102,18 @@ async function OrderContent({ params, searchParams }: PageProps<"/account/orders
         <OrderStatusChip status={status} />
       </div>
       <p className="mt-1 text-body-sm text-ink-600">Placed {formatDateTime(order.placedAt)}</p>
+
+      {deliveryCode ? (
+        <div className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border border-green-300 bg-white p-4">
+          <p className="text-body-sm text-ink-600">
+            Give this code to the rider when your order arrives.
+            <span className="block">Don&apos;t share it before you have your bags.</span>
+          </p>
+          <p className="ml-auto font-display text-h1 font-semibold tracking-[0.3em] text-green-800 tabular-nums">
+            {deliveryCode}
+          </p>
+        </div>
+      ) : null}
 
       {step >= 0 ? (
         <ol aria-label="Order progress" className="mt-6 grid grid-cols-6 gap-1">
@@ -172,7 +185,7 @@ async function OrderContent({ params, searchParams }: PageProps<"/account/orders
                     <p
                       className={cn(
                         "text-body",
-                        (l.fulfilmentStatus === "not_found" || l.fulfilmentStatus === "removed") &&
+                        ["not_found", "removed", "substituted"].includes(l.fulfilmentStatus) &&
                           "text-ink-600 line-through",
                       )}
                     >

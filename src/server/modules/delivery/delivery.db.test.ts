@@ -45,6 +45,9 @@ import { seedReferenceData } from "../../db/seed/seed";
 import { openTestDb, testPhone } from "../../db/test/helpers";
 import { setCartItem } from "../cart/cart.service";
 import { placeOrder } from "../orders/checkout.service";
+import { getOpsOrder } from "../orders/ops-orders.query";
+import { getMyDeliveryCode } from "../orders/orders.query";
+import { getAdminOverview } from "../reports/overview.query";
 import { transitionOrder } from "../orders/transition.service";
 import { getSlots } from "../zones/zones.service";
 
@@ -354,5 +357,47 @@ describe("delivery", () => {
     const locked = await rDeliver(post(rd.cookie, { code, collectedPaisa: 167_000 }), params(assignment.id));
     expect(locked.status).toBe(429);
     expect((await orderRow(o.orderId)).status).toBe("out_for_delivery");
+  });
+
+  it("gives ops one order with scope, contact rules and next moves; the customer sees the live code", async () => {
+    const o = await packedOrder();
+    const principalOf = async (u: { token: string }, surface: Surface) =>
+      loadPrincipal(db, (await getSession(db, u.token, surface))!);
+
+    const inZone = await getOpsOrder(db, await principalOf(ops, "ops"), o.orderId);
+    expect(inZone.status).toBe("packed");
+    expect(inZone.customer?.phone).toBe("+8801712345678");
+    expect(inZone.can.assignRider).toBe(true);
+    expect(inZone.nextMoves).not.toContain("delivery_assigned");
+    expect(inZone.lines).toHaveLength(3);
+    expect(inZone.sourcing[0].status).toBe("ready");
+
+    const [g1] = await db.select().from(serviceZones).where(eq(serviceZones.code, "GULSHAN_1"));
+    const elsewhere = await user("ops_agent", "ops", { zones: [g1.id] });
+    await expect(getOpsOrder(db, await principalOf(elsewhere, "ops"), o.orderId)).rejects.toMatchObject({
+      code: "not_found",
+    });
+
+    expect(await getMyDeliveryCode(db, o.customer.userId, o.orderId, "packed")).toBeNull();
+    const r = await rider([banani]);
+    expect((await assignPost(post(ops.cookie, { riderId: r.userId }), params(o.orderId))).status).toBe(201);
+    const code = await getMyDeliveryCode(db, o.customer.userId, o.orderId, "delivery_assigned");
+    expect(code).toMatch(/^\d{4}$/);
+    // Another customer never gets it.
+    const other = await user("customer", "shop");
+    expect(await getMyDeliveryCode(db, other.userId, o.orderId, "delivery_assigned")).toBeNull();
+  });
+
+  it("counts the admin overview live, for admins only", async () => {
+    const admin = await user("admin", "admin");
+    const p = await loadPrincipal(db, (await getSession(db, admin.token, "admin"))!);
+    const before = await getAdminOverview(db, p);
+    await newConfirmedOrder(ops);
+    const after = await getAdminOverview(db, p);
+    expect(after.today.orders).toBe(before.today.orders + 1);
+    expect(after.openOrders).toBe(before.openOrders + 1);
+    expect(after.activeProducts).toBeGreaterThan(0);
+    const agent = await loadPrincipal(db, (await getSession(db, ops.token, "ops"))!);
+    await expect(getAdminOverview(db, agent)).rejects.toMatchObject({ code: "forbidden" });
   });
 });
