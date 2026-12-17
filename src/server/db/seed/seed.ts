@@ -1,8 +1,11 @@
 import type { Database } from "../client";
-import { eq, isNull } from "drizzle-orm";
+import { eq, isNull, notInArray, sql } from "drizzle-orm";
+import { PERMISSIONS, type RoleKey } from "../../auth/permissions";
 import {
   categories,
+  permissions,
   refundPolicies,
+  rolePermissions,
   riderPayRules,
   roles,
   serviceZones,
@@ -59,6 +62,29 @@ export async function seedReferenceData(db: Database) {
       await tx.insert(refundPolicies).values({ ...FINANCE_SEED.refundPolicy, ...base });
       refund = 1;
     }
+
+    // Permission matrix: code is the source of truth, the tables mirror it exactly.
+    const permRows = Object.entries(PERMISSIONS).map(([key, p]) => ({ key, description: p.description }));
+    await tx
+      .insert(permissions)
+      .values(permRows)
+      .onConflictDoUpdate({ target: permissions.key, set: { description: sql`excluded.description` } });
+    const allPerms = await tx.select().from(permissions);
+    const allRoles = await tx.select().from(roles);
+    const roleId = new Map(allRoles.map((x) => [x.key, x.id]));
+    const mapping = allPerms.flatMap((perm) => {
+      const def = PERMISSIONS[perm.key as keyof typeof PERMISSIONS];
+      if (!def) return [];
+      return Object.entries(def.grants).map(([role, scope]) => ({
+        roleId: roleId.get(role as RoleKey)!,
+        permissionId: perm.id,
+        scope,
+      }));
+    });
+    await tx.delete(rolePermissions);
+    await tx.insert(rolePermissions).values(mapping);
+    // Permissions removed from the code are removed from the table too.
+    await tx.delete(permissions).where(notInArray(permissions.key, Object.keys(PERMISSIONS)));
 
     return {
       roles: r.length,
