@@ -1,6 +1,6 @@
 # ADR 0007: এলাকা, ঠিকানা ও delivery slot
 
-তারিখ: 2026-12-17 · অবস্থা: গৃহীত (slot capacity এর সংখ্যা owner এর সিদ্ধান্তের অপেক্ষায়)
+তারিখ: 2026-12-17 · অবস্থা: গৃহীত
 
 ## এলাকা (zone)
 
@@ -21,8 +21,8 @@
 
 - Slot এর সারি দরকার হলে তৈরি হয় (idempotent): আজ থেকে `bookingDaysAhead` দিন,
   `operating_hours` এর open থেকে close পর্যন্ত, `scheduledSlotMinutes` ধাপে (Asia/Dhaka, UTC+6)।
-- প্রতিটি slot এর capacity আসে `delivery_modes.slotCapacityPerZone` থেকে। শুরুর প্রস্তাব ৮,
-  owner এর উত্তরের অপেক্ষায়। Admin পরে কোনো একটি slot এর capacity আলাদা করে বদলাতে পারবেন।
+- প্রতিটি slot এর capacity আসে `delivery_modes.slotCapacityPerZone` থেকে। শুরুতে ১২
+  (owner এর সিদ্ধান্ত, 2026-12-17)। Admin পরে কোনো একটি slot এর capacity আলাদা করে বদলাতে পারবেন।
 - `slotCutoffMinutes` (৪৫) এর কম সময় বাকি থাকলে slot আর দেখানো হয় না। Customer শুধু
   `available` (হ্যাঁ/না) দেখেন, booked বা capacity সংখ্যা নয়।
 - Slot book করা হবে checkout এর transaction এ (পরের PR)।

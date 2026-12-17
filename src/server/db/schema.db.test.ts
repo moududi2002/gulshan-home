@@ -143,7 +143,7 @@ describe("reference seed", () => {
     const [row] = await db.select().from(systemSettings).where(eq(systemSettings.key, "delivery_modes"));
     expect(row.value).toMatchObject({
       scheduledSlotMinutes: 30,
-      slotCapacityPerZone: 8,
+      slotCapacityPerZone: 12,
       bookingDaysAhead: 3,
     });
     await db

@@ -86,7 +86,7 @@ describe("zones", () => {
 
     await db
       .update(deliverySlots)
-      .set({ booked: 8 })
+      .set({ booked: 12 })
       .where(and(eq(deliverySlots.id, first[0].id)));
     expect((await getSlots(db, "BANANI", now))[0].available).toBe(false);
     expect(JSON.stringify(first)).not.toMatch(/capacity|booked/);
