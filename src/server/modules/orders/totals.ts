@@ -32,6 +32,7 @@ export async function recalcOrderTotals(tx: DbOrTx, orderId: string) {
       paymentMethod: order.paymentMethod,
       codRoundToTaka,
       feeAdjustment,
+      freeDeliveryCoupon: order.pricingSnapshot.coupon?.type === "free_delivery",
     },
   );
   if (next.grandTotalPaisa === order.grandTotalPaisa && next.itemsSubtotalPaisa === order.subtotalPaisa) {

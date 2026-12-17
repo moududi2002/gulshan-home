@@ -127,12 +127,15 @@ export function repriceAfterFulfilment(
     paymentMethod: PaymentMethodKey;
     codRoundToTaka: boolean;
     feeAdjustment: FeeAdjustment;
+    /** The order used a free-delivery coupon: delivery stays waived. */
+    freeDeliveryCoupon?: boolean;
   },
 ): Omit<OrderPricingResult, "blockers"> {
   const discountPaisa = Math.min(checkout.discountPaisa, input.itemsSubtotalPaisa);
   const fresh = computeOrderPricing(rule, {
     itemsSubtotalPaisa: input.itemsSubtotalPaisa,
     discountPaisa,
+    freeDeliveryCoupon: input.freeDeliveryCoupon,
     paymentMethod: input.paymentMethod,
     codRoundToTaka: false,
   });

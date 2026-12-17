@@ -71,7 +71,12 @@ export type PricingSnapshot = {
     roundingPaisa: number;
     grandTotalPaisa: number;
   };
-  coupon?: { id: string; code: string; discountPaisa: number } | null;
+  coupon?: {
+    id: string;
+    code: string;
+    type?: "flat" | "percent" | "free_delivery";
+    discountPaisa: number;
+  } | null;
 };
 
 /**

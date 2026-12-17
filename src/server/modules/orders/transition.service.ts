@@ -15,6 +15,7 @@ import {
 } from "../../db/schema";
 import type { RequestMeta } from "../../http/context";
 import { AppError } from "../../http/errors";
+import { voidRedemption } from "../coupons/coupons.service";
 import { getSetting } from "../settings/settings.service";
 import { actorMayMove, isKnownTransition, type OrderStatus, RELEASING } from "./order-state";
 
@@ -191,6 +192,8 @@ async function releaseHolds(tx: DbOrTx, order: OrderRow) {
         ),
       ),
     );
+  // The coupon use is given back.
+  await voidRedemption(tx, order.id);
   // Unpaid attempts are closed. A verified online payment stays as it is: the refund flow handles it.
   await tx
     .update(payments)

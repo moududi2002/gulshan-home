@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { Database, DbOrTx } from "../../db/client";
+import type { PricingSnapshot } from "../../db/schema/orders";
 import { deliveryAssignments, orders, payments, refunds, riderEarnings } from "../../db/schema";
 import { writeAudit } from "../../audit/audit";
 import { AppError } from "../../http/errors";
@@ -23,7 +24,7 @@ export async function priceOrder(
   db: DbOrTx,
   zoneId: string,
   input: OrderPricingInput,
-  coupon: { id: string; code: string; discountPaisa: number } | null = null,
+  coupon: PricingSnapshot["coupon"] = null,
   at = new Date(),
 ) {
   const rule = await getZonePricingAt(db, zoneId, at);

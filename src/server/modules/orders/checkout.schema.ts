@@ -7,6 +7,8 @@ export const checkoutInput = z
     slotId: z.uuid().nullable().optional(),
     paymentMethod: z.enum(["cod", "bkash", "nagad", "sslcommerz"]),
     customerNote: z.string().trim().max(500).nullable().optional(),
+    /** One coupon per order; checked again on the server. */
+    couponCode: z.string().trim().min(1).max(30).nullable().optional(),
     /**
      * The total the customer saw and agreed to. If the server total differs (price, fee or
      * stock changed), no order is created and the new total is returned for confirmation.
