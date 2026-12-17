@@ -118,6 +118,11 @@ export const SETTING_SEED: { key: string; value: unknown; description: string }[
     description: "One order may be sourced from at most this many stores in the same zone (PRD Q7)",
   },
   {
+    key: "cart",
+    value: { maxLines: 50, guestCartDays: 30 },
+    description: "Most different items in one cart; days a guest cart is kept without activity",
+  },
+  {
     key: "payments",
     value: { enabledMethods: ["cod", "bkash"], codRoundToTaka: true },
     description:
