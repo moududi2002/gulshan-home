@@ -6,11 +6,27 @@ Dec 17, 2026 · @Moududi
 
 Gulshan Home শুরু হবে managed sourcing ও delivery ব্যবসা হিসেবে। প্রযুক্তি হবে একটি Next.js modular monolith, সঙ্গে PostgreSQL ও একটি background worker। প্রথম দিন থেকেই প্রতিটি পণ্য, stock ও অর্ডার একটি দোকানের সঙ্গে যুক্ত থাকবে। ফলে পরে marketplace-এ যেতে নতুন করে লিখতে হবে না।
 
-Implementation শুরুর আগে আপনার কাছ থেকে তিনটি জিনিস দরকার:
+**PRD অনুমোদিত (১৭ ডিসেম্বর ২০২৬)।** অংশ ২-এর সব সুপারিশ গৃহীত হয়েছে, ORM হিসেবে Drizzle। চূড়ান্ত সিদ্ধান্ত:
 
-1. **এই PRD অনুমোদন** বা যে অংশ বদলাতে চান তার মন্তব্য।
-2. **★ চিহ্নিত ৮টি business প্রশ্নের উত্তর** (Q1, Q2, Q3, Q5, Q9, Q10, Q12, Q15)। এগুলো ছাড়া database ও checkout চূড়ান্ত করা যাবে না।
-3. **ORM বাছাই:** আমার সুপারিশ Drizzle, তবে Prisma-ও brief-এ অনুমোদিত (অংশ ৫ দেখুন)।
+| বিষয় | সিদ্ধান্ত |
+| --- | --- |
+| Operating hours | সকাল ৮টা থেকে রাত ১০টা, admin থেকে বদলানো যাবে |
+| Delivery মডেল | Scheduled ১ ঘণ্টার slot প্রধান, rider থাকলে ASAP |
+| Delivery fee ও free threshold | Zone-ভিত্তিক configurable, অঙ্ক পরে admin থেকে ঠিক হবে |
+| Small-order fee ও COD সীমা | থাকবে, configurable |
+| Rider | নিজস্ব rider, প্রতি delivery-র হিসাব system-এ, earnings মডেল পরে |
+| Sourcing | আমাদের staff/rider ও দোকানের staff, দুটোই সমর্থিত |
+| এক অর্ডারে দোকান | একই zone-এ সর্বোচ্চ ২–৩টি |
+| Hub/dark store | এখন নয়, schema-তে `hub` type থাকবে |
+| দাম | প্রতি পণ্যে admin selling price ঠিক করবে, cost price আলাদা |
+| Launch payment | COD + bKash, পরে Nagad ও SSLCommerz |
+| Refund | Original method-এ, নির্দিষ্ট অঙ্কের উপরে ops manager অনুমোদন |
+| Substitution approval | ১০ মিনিট, সাড়া না এলে item বাদ |
+| Pharmacy | শুধু OTC ও wellness পণ্য |
+| Customer login | শুধু phone OTP, guest browse ও cart, checkout-এ OTP বাধ্যতামূলক |
+| ORM | Drizzle |
+
+এখনো খোলা: delivery fee-র অঙ্ক, rider earnings মডেল, SMS provider, VAT/invoice শর্ত (Q14) ও launch catalog (Q16)।
 
 কাজ চলবে ধাপে ধাপে, patch আকারে। আপনি GitHub-এ upload করবেন, আমি repo দেখে পরের patch বানাব। প্রথম patch হবে এই ডকুমেন্টটাই, `docs/PRD.md` হিসেবে।
 
