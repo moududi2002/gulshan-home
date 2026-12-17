@@ -18,7 +18,7 @@ Requirements: Node.js 22+ and pnpm 10 (`corepack enable`).
 pnpm install
 cp .env.example .env.local   # then set DATABASE_URL and MIGRATION_DATABASE_URL
 pnpm db:migrate              # create tables
-pnpm db:seed                 # roles, launch zones, categories, settings
+pnpm db:seed                 # roles, zones, categories, settings, launch pricing
 pnpm dev                     # http://localhost:3000
 ```
 
@@ -44,6 +44,7 @@ Design tokens and base components can be reviewed at `/styleguide` (not indexed)
 ## Rules that matter
 
 - Money is integer paisa everywhere. Format only at display time with `formatPaisa`.
+- Fees, thresholds and rider pay live in versioned config tables, never in code ([`docs/financial-configuration.md`](docs/financial-configuration.md)).
 - Never edit an applied migration. Change `src/server/db/schema/`, run `pnpm db:generate`, commit the SQL.
 - Use design tokens only (see `src/app/globals.css`). Tailwind's default palette is disabled on purpose.
 - Never commit secrets. Only `.env.example` is tracked.

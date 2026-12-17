@@ -4,13 +4,27 @@ import { z } from "zod";
  * Server-only environment, validated once at startup. Never import this from client components.
  * Secrets stay in the environment; nothing here is exposed to the browser.
  */
-const serverEnvSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+const databaseEnvSchema = z.object({
   DATABASE_URL: z
     .string()
     .min(1, "DATABASE_URL is required")
     .refine((v) => /^postgres(ql)?:\/\//.test(v), "DATABASE_URL must be a postgres:// URL"),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+/** Only the database settings: lets scripts (migrate, seed) run without app secrets. */
+export function databaseEnv(): z.infer<typeof databaseEnvSchema> {
+  const parsed = databaseEnvSchema.safeParse(process.env);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid database environment: ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`,
+    );
+  }
+  return parsed.data;
+}
+
+const serverEnvSchema = databaseEnvSchema.extend({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   /** Public origin of the site; state-changing requests must come from it (CSRF defence). */
   NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
   /** Secret pepper for OTP hashes (HMAC-SHA256). At least 32 random characters. */

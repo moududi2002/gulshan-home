@@ -126,6 +126,7 @@ export const deliveryFailureReason = pgEnum("delivery_failure_reason", [
 ]);
 export const deliveryProofType = pgEnum("delivery_proof_type", ["otp", "photo"]);
 export const codStatus = pgEnum("cod_status", ["collected", "reconciled", "disputed"]);
+export const riderEarningStatus = pgEnum("rider_earning_status", ["pending", "approved", "paid", "voided"]);
 
 // Engagement and support
 export const reviewStatus = pgEnum("review_status", ["pending", "published", "hidden"]);
