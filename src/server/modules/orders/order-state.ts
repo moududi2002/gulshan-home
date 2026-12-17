@@ -63,6 +63,8 @@ const RIDER_MOVES = new Set([
   move("picked_up", "out_for_delivery"),
   move("out_for_delivery", "delivered"),
   move("out_for_delivery", "delivery_failed"),
+  // Re-attempt after a failed delivery, once ops assigned it again.
+  move("delivery_failed", "out_for_delivery"),
 ]);
 
 /** Done by the server itself: verified payments, timeouts, refunds. */
