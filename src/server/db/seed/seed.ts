@@ -40,6 +40,20 @@ export async function seedReferenceData(db: Database) {
       .values(SETTING_SEED)
       .onConflictDoNothing()
       .returning({ key: systemSettings.key });
+    // Settings added to an existing key later (e.g. delivery_modes.slotCapacityPerZone) are
+    // filled in without touching values an admin already changed: existing keys win.
+    for (const setting of SETTING_SEED) {
+      if (!setting.value || typeof setting.value !== "object" || Array.isArray(setting.value)) continue;
+      await tx.execute(sql`
+        update system_settings
+        set value = ${JSON.stringify(setting.value)}::jsonb || value
+        where key = ${setting.key} and jsonb_typeof(value) = 'object'
+          and not (value ?& array[${sql.join(
+            Object.keys(setting.value).map((k) => sql`${k}`),
+            sql`, `,
+          )}]::text[])
+      `);
+    }
 
     // Financial configuration: first version per scope, only if none exists.
     const now = new Date();

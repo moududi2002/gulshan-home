@@ -130,6 +130,27 @@ describe("reference seed", () => {
     const [banani] = await db.select().from(serviceZones).where(eq(serviceZones.code, "BANANI"));
     expect(banani.nameEn).toBe("Banani (edited)");
   });
+
+  it("adds new setting fields to existing rows but keeps edited values", async () => {
+    // An older database: delivery_modes without the newer fields, and an admin edit.
+    await db
+      .update(systemSettings)
+      .set({
+        value: { scheduledSlotMinutes: 30, slotCutoffMinutes: 45, asapEnabled: true, asapTargetMinutes: 45 },
+      })
+      .where(eq(systemSettings.key, "delivery_modes"));
+    await seedReferenceData(db);
+    const [row] = await db.select().from(systemSettings).where(eq(systemSettings.key, "delivery_modes"));
+    expect(row.value).toMatchObject({
+      scheduledSlotMinutes: 30,
+      slotCapacityPerZone: 12,
+      bookingDaysAhead: 3,
+    });
+    await db
+      .update(systemSettings)
+      .set({ value: { ...(row.value as object), scheduledSlotMinutes: 60 } })
+      .where(eq(systemSettings.key, "delivery_modes"));
+  });
 });
 
 describe("identity constraints", () => {
