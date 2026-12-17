@@ -81,3 +81,34 @@ export function handle(fn: (req: Request, meta: RequestMeta) => Promise<Response
     }
   };
 }
+
+/** `handle` for dynamic routes (e.g. `[slug]`): passes the awaited route params. */
+export function handleWithParams<P extends Record<string, string>>(
+  fn: (req: Request, meta: RequestMeta, params: P) => Promise<Response>,
+) {
+  return (req: Request, ctx: { params: Promise<P> }): Promise<Response> =>
+    handle(async (r, meta) => fn(r, meta, await ctx.params))(req);
+}
+
+/** Parses the query string against a strict schema (unknown or repeated keys are rejected). */
+export function parseQuery<T extends z.ZodType>(req: Request, schema: T): z.infer<T> {
+  const params = new URL(req.url).searchParams;
+  const data: Record<string, string> = {};
+  for (const [k, v] of params) {
+    if (k in data) throw new AppError("bad_request", `Invalid input: ${k}`);
+    data[k] = v;
+  }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    const fields = [...new Set(parsed.error.issues.map((i) => i.path.join(".") || "query"))];
+    throw new AppError("bad_request", `Invalid input: ${fields.join(", ")}`);
+  }
+  return parsed.data;
+}
+
+/** Parses a route param (e.g. an id) or answers 404, so malformed ids look like missing ones. */
+export function parseParam<T extends z.ZodType>(value: string, schema: T): z.infer<T> {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new AppError("not_found", "Not found.");
+  return parsed.data;
+}
