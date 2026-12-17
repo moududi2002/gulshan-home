@@ -14,6 +14,7 @@ export default defineConfig({
     include: ["src/**/*.db.test.ts"],
     environment: "node",
     globalSetup: ["./src/server/db/test/global-setup.ts"],
+    setupFiles: ["./src/server/db/test/setup-env.ts"],
     // One database, so test files run one after another.
     fileParallelism: false,
     testTimeout: 20_000,
