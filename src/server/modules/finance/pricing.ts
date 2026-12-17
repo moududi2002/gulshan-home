@@ -105,3 +105,58 @@ export function buildPricingSnapshot(
     coupon: coupon ?? null,
   };
 }
+
+/** How fees react when the items subtotal changes after checkout (setting `fulfilment_pricing`). */
+export type FeeAdjustment = "never_increase" | "recompute";
+
+/**
+ * Re-prices an order after fulfilment changed its items (item not found, price or weight
+ * change, substitution). Uses the SAME pricing rule version that was frozen at checkout.
+ *
+ * - `never_increase`: fees may drop with the new subtotal but never rise above what the
+ *   customer accepted at checkout (missing items are our shortfall, not the customer's).
+ * - `recompute`: fees follow the rule exactly at the new subtotal.
+ *
+ * The coupon discount is capped at the new subtotal. COD rounding is recomputed.
+ */
+export function repriceAfterFulfilment(
+  rule: ZonePricing,
+  checkout: PricingSnapshot["breakdown"],
+  input: {
+    itemsSubtotalPaisa: number;
+    paymentMethod: PaymentMethodKey;
+    codRoundToTaka: boolean;
+    feeAdjustment: FeeAdjustment;
+  },
+): Omit<OrderPricingResult, "blockers"> {
+  const discountPaisa = Math.min(checkout.discountPaisa, input.itemsSubtotalPaisa);
+  const fresh = computeOrderPricing(rule, {
+    itemsSubtotalPaisa: input.itemsSubtotalPaisa,
+    discountPaisa,
+    paymentMethod: input.paymentMethod,
+    codRoundToTaka: false,
+  });
+  const deliveryFeePaisa =
+    input.feeAdjustment === "never_increase"
+      ? Math.min(fresh.deliveryFeePaisa, checkout.deliveryFeePaisa)
+      : fresh.deliveryFeePaisa;
+  const smallOrderFeePaisa =
+    input.feeAdjustment === "never_increase"
+      ? Math.min(fresh.smallOrderFeePaisa, checkout.smallOrderFeePaisa)
+      : fresh.smallOrderFeePaisa;
+  const beforeRounding = input.itemsSubtotalPaisa - discountPaisa + deliveryFeePaisa + smallOrderFeePaisa;
+  const roundingPaisa =
+    input.paymentMethod === "cod" && input.codRoundToTaka
+      ? Math.round(beforeRounding / 100) * 100 - beforeRounding
+      : 0;
+  return {
+    itemsSubtotalPaisa: input.itemsSubtotalPaisa,
+    discountPaisa,
+    deliveryFeePaisa,
+    deliveryFeeWaived: deliveryFeePaisa === 0,
+    smallOrderFeePaisa,
+    vatPaisa: 0,
+    roundingPaisa,
+    grandTotalPaisa: beforeRounding + roundingPaisa,
+  };
+}
