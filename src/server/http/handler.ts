@@ -69,7 +69,14 @@ export function handle(fn: (req: Request, meta: RequestMeta) => Promise<Response
         const headers: Record<string, string> = { "x-request-id": meta.requestId };
         if (err.retryAfterSeconds) headers["retry-after"] = String(err.retryAfterSeconds);
         return json(
-          { error: { code: err.code, message: err.message, retryAfterSeconds: err.retryAfterSeconds } },
+          {
+            error: {
+              code: err.code,
+              message: err.message,
+              retryAfterSeconds: err.retryAfterSeconds,
+              details: err.details,
+            },
+          },
           { status: err.status, headers },
         );
       }
