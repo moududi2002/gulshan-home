@@ -53,3 +53,7 @@ Design tokens and base components can be reviewed at `/styleguide` (not indexed)
 - Never edit an applied migration. Change `src/server/db/schema/`, run `pnpm db:generate`, commit the SQL.
 - Use design tokens only (see `src/app/globals.css`). Tailwind's default palette is disabled on purpose.
 - Never commit secrets. Only `.env.example` is tracked.
+
+## Deployment
+
+Production runbook (Bangla): [docs/deployment.md](docs/deployment.md). PM2 config in `ecosystem.config.cjs`, Nginx, scripts and env templates in `deploy/`. Health check: `GET /api/health`.

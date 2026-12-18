@@ -1,0 +1,8 @@
+[Unit]
+Description=Gulshan Home encrypted database backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=gulshan
+ExecStart=/srv/gulshan-home/current/deploy/scripts/backup-db.sh daily
