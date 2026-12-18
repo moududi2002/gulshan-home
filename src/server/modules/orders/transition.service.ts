@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { writeAudit } from "../../audit/audit";
-import { authorize, type Principal } from "../../auth/authorize";
+import { authorize, type Principal, requirePermission } from "../../auth/authorize";
 import type { Database, DbOrTx } from "../../db/client";
 import {
   deliverySlots,
@@ -15,6 +15,7 @@ import {
 } from "../../db/schema";
 import type { RequestMeta } from "../../http/context";
 import { AppError } from "../../http/errors";
+import { voidRedemption } from "../coupons/coupons.service";
 import { getSetting } from "../settings/settings.service";
 import { actorMayMove, isKnownTransition, type OrderStatus, RELEASING } from "./order-state";
 
@@ -27,6 +28,8 @@ import { actorMayMove, isKnownTransition, type OrderStatus, RELEASING } from "./
 export type TransitionActor =
   | { kind: "customer"; userId: string }
   | { kind: "staff"; principal: Principal; override?: boolean }
+  /** A rider on their own assignment (the delivery service checks the assignment). */
+  | { kind: "rider"; principal: Principal }
   | { kind: "system"; label: string };
 
 export type TransitionInput = {
@@ -46,7 +49,7 @@ function actorRole(actor: TransitionActor): string {
 
 function actorUserId(actor: TransitionActor): string | null {
   if (actor.kind === "customer") return actor.userId;
-  if (actor.kind === "staff") return actor.principal.userId;
+  if (actor.kind === "staff" || actor.kind === "rider") return actor.principal.userId;
   return null;
 }
 
@@ -72,6 +75,11 @@ function checkActor(actor: TransitionActor, order: OrderRow, input: TransitionIn
   }
   if (actor.kind === "system") {
     if (!actorMayMove("system", from, to)) throw invalid(from, to);
+    return;
+  }
+  if (actor.kind === "rider") {
+    requirePermission(actor.principal, "delivery:update");
+    if (!actorMayMove("rider", from, to)) throw invalid(from, to);
     return;
   }
   const target = { zoneId: order.zoneId };
@@ -191,6 +199,8 @@ async function releaseHolds(tx: DbOrTx, order: OrderRow) {
         ),
       ),
     );
+  // The coupon use is given back.
+  await voidRedemption(tx, order.id);
   // Unpaid attempts are closed. A verified online payment stays as it is: the refund flow handles it.
   await tx
     .update(payments)
@@ -224,7 +234,7 @@ async function commitStock(tx: DbOrTx, order: OrderRow) {
 }
 
 export async function transitionOrder(
-  db: Database,
+  db: DbOrTx,
   actor: TransitionActor,
   orderId: string,
   input: TransitionInput,

@@ -63,6 +63,8 @@ const RIDER_MOVES = new Set([
   move("picked_up", "out_for_delivery"),
   move("out_for_delivery", "delivered"),
   move("out_for_delivery", "delivery_failed"),
+  // Re-attempt after a failed delivery, once ops assigned it again.
+  move("delivery_failed", "out_for_delivery"),
 ]);
 
 /** Done by the server itself: verified payments, timeouts, refunds. */
@@ -71,6 +73,11 @@ const SYSTEM_MOVES = new Set([
   move("pending_payment", "payment_failed"),
   move("pending_payment", "cancelled"),
   move("awaiting_customer_approval", "sourcing"),
+  // Automatic progress from substitutions: a proposal needs the customer / all decided.
+  move("sourcing", "awaiting_customer_approval"),
+  // Automatic progress from store actions: first store accepts / every line resolved.
+  move("confirmed", "sourcing"),
+  move("sourcing", "availability_confirmed"),
   move("cancelled", "refund_pending"),
   move("returned", "refund_pending"),
   move("refund_pending", "refunded"),

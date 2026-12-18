@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, lt, or, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
-import { orderItems, orders, orderStatusHistory, serviceZones } from "../../db/schema";
+import { notifications, orderItems, orders, orderStatusHistory, serviceZones } from "../../db/schema";
 import { AppError } from "../../http/errors";
 
 /**
@@ -99,4 +99,26 @@ export async function getMyOrder(db: Database, userId: string, orderId: string) 
       .orderBy(asc(orderStatusHistory.createdAt), asc(orderStatusHistory.id)),
   ]);
   return { ...o, items, timeline: history };
+}
+
+/**
+ * The 4-digit code the customer gives the rider, while a rider is on the way.
+ * Only the latest attempt's code counts; none once the order is delivered or stopped.
+ */
+export async function getMyDeliveryCode(db: Database, userId: string, orderId: string, status: string) {
+  if (!["delivery_assigned", "picked_up", "out_for_delivery"].includes(status)) return null;
+  const [n] = await db
+    .select({ payload: notifications.payload })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.templateKey, "delivery_code"),
+        sql`${notifications.payload}->>'orderId' = ${orderId}`,
+      ),
+    )
+    .orderBy(desc(notifications.createdAt))
+    .limit(1);
+  const code = n?.payload.code;
+  return typeof code === "string" ? code : null;
 }

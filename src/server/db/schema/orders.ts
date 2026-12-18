@@ -71,7 +71,12 @@ export type PricingSnapshot = {
     roundingPaisa: number;
     grandTotalPaisa: number;
   };
-  coupon?: { id: string; code: string; discountPaisa: number } | null;
+  coupon?: {
+    id: string;
+    code: string;
+    type?: "flat" | "percent" | "free_delivery";
+    discountPaisa: number;
+  } | null;
 };
 
 /**
@@ -222,6 +227,10 @@ export const orderItems = pgTable(
     costPricePaisa: paisa("cost_price_paisa"),
     fulfilmentStatus: fulfilmentStatus("fulfilment_status").notNull().default("pending"),
     substitutionPreference: substitutionPreference("substitution_preference").notNull().default("best_match"),
+    /** The customer's chosen replacement when the preference is "specific_item". */
+    substituteVariantId: uuid("substitute_variant_id").references(() => productVariants.id, {
+      onDelete: "set null",
+    }),
     needsCustomerApproval: boolean("needs_customer_approval").notNull().default(false),
     ...timestamps(),
   },

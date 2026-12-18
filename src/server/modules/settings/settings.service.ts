@@ -37,6 +37,12 @@ const SCHEMAS = {
     riderPickupMinutes: z.number().int().min(1).max(240),
     onlinePaymentPendingMinutes: z.number().int().min(1).max(240),
   }),
+  fulfilment_pricing: z.object({ feeAdjustment: z.enum(["never_increase", "recompute"]) }),
+  substitution: z.object({
+    approvalTimeoutMinutes: z.number().int().min(1).max(120),
+    bestMatchMaxPriceIncreasePct: z.number().min(0).max(100),
+    weightTolerancePct: z.number().min(0).max(100),
+  }),
   cart: z.object({
     maxLines: z.number().int().min(1).max(200),
     guestCartDays: z.number().int().min(1).max(90),

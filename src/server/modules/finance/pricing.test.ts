@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildPricingSnapshot, computeOrderPricing, type ZonePricing } from "./pricing";
+import {
+  buildPricingSnapshot,
+  computeOrderPricing,
+  repriceAfterFulfilment,
+  type ZonePricing,
+} from "./pricing";
 
 // Owner's launch values (2026-12-18), in paisa.
 const RULE: ZonePricing = {
@@ -117,5 +122,62 @@ describe("computeOrderPricing", () => {
     expect(snap.zonePricingRule).toEqual(RULE);
     expect(snap.breakdown.grandTotalPaisa).toBe(106_000);
     expect("blockers" in snap.breakdown).toBe(false);
+  });
+});
+
+describe("re-pricing after fulfilment", () => {
+  const rule = {
+    id: "r",
+    deliveryFeePaisa: 6_000,
+    freeDeliveryMinSubtotalPaisa: 150_000,
+    smallOrderBelowSubtotalPaisa: 50_000,
+    smallOrderFeePaisa: 3_000,
+    minOrderSubtotalPaisa: 0,
+    codMaxOrderTotalPaisa: 500_000,
+  };
+  const checkoutFree = computeOrderPricing(rule, {
+    itemsSubtotalPaisa: 160_000,
+    discountPaisa: 0,
+    paymentMethod: "cod",
+    codRoundToTaka: true,
+  });
+
+  it("never adds fees when items go missing (never_increase)", () => {
+    const r = repriceAfterFulfilment(rule, checkoutFree, {
+      itemsSubtotalPaisa: 40_000,
+      paymentMethod: "cod",
+      codRoundToTaka: true,
+      feeAdjustment: "never_increase",
+    });
+    expect(r).toMatchObject({ deliveryFeePaisa: 0, smallOrderFeePaisa: 0, grandTotalPaisa: 40_000 });
+  });
+
+  it("follows the rule exactly with recompute", () => {
+    const r = repriceAfterFulfilment(rule, checkoutFree, {
+      itemsSubtotalPaisa: 40_000,
+      paymentMethod: "cod",
+      codRoundToTaka: true,
+      feeAdjustment: "recompute",
+    });
+    expect(r).toMatchObject({ deliveryFeePaisa: 6_000, smallOrderFeePaisa: 3_000, grandTotalPaisa: 49_000 });
+  });
+
+  it("lets fees fall when the subtotal crosses a threshold the other way", () => {
+    const small = computeOrderPricing(rule, {
+      itemsSubtotalPaisa: 45_000,
+      discountPaisa: 0,
+      paymentMethod: "cod",
+      codRoundToTaka: true,
+    });
+    const r = repriceAfterFulfilment(rule, small, {
+      itemsSubtotalPaisa: 52_040,
+      paymentMethod: "cod",
+      codRoundToTaka: true,
+      feeAdjustment: "never_increase",
+    });
+    expect(r.smallOrderFeePaisa).toBe(0);
+    expect(r.deliveryFeePaisa).toBe(6_000);
+    expect(r.roundingPaisa).toBe(-40); // ৳580.40 → ৳580
+    expect(r.grandTotalPaisa).toBe(58_000);
   });
 });

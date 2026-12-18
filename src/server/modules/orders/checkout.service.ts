@@ -26,6 +26,7 @@ import type { AddressSnapshot } from "../../db/schema/orders";
 import type { RequestMeta } from "../../http/context";
 import { AppError } from "../../http/errors";
 import { priceOrder } from "../finance/finance.service";
+import { checkCoupon, recordRedemption } from "../coupons/coupons.service";
 import { getSetting } from "../settings/settings.service";
 import { dhakaDayStart, isBookable } from "../zones/slots";
 import { allocateLines, type AllocationOffer } from "./allocation";
@@ -150,6 +151,7 @@ async function placeOrderTx(
       variantId: cartItems.variantId,
       quantity: cartItems.quantity,
       substitutionPreference: cartItems.substitutionPreference,
+      substituteVariantId: cartItems.substituteVariantId,
       productId: products.id,
       nameEn: products.nameEn,
       label: productVariants.label,
@@ -256,11 +258,27 @@ async function placeOrderTx(
 
   // 5. Price with the configuration in force now, and compare with what the customer saw.
   const itemsSubtotalPaisa = lines.reduce((s, l) => s + l.pricePaisa * l.quantity, 0);
+  const applied = input.couponCode
+    ? await checkCoupon(tx, { code: input.couponCode, userId, zoneId, itemsSubtotalPaisa, lock: true }, now)
+    : null;
   const priced = await priceOrder(
     tx,
     zoneId,
-    { itemsSubtotalPaisa, discountPaisa: 0, paymentMethod: input.paymentMethod, codRoundToTaka },
-    null,
+    {
+      itemsSubtotalPaisa,
+      discountPaisa: applied?.discountPaisa ?? 0,
+      freeDeliveryCoupon: applied?.freeDelivery ?? false,
+      paymentMethod: input.paymentMethod,
+      codRoundToTaka,
+    },
+    applied
+      ? {
+          id: applied.coupon.id,
+          code: applied.coupon.code,
+          type: applied.coupon.type,
+          discountPaisa: applied.discountPaisa,
+        }
+      : null,
     now,
   );
   const { result } = priced;
@@ -337,6 +355,7 @@ async function placeOrderTx(
       vatPaisa: result.vatPaisa,
       roundingPaisa: result.roundingPaisa,
       grandTotalPaisa: result.grandTotalPaisa,
+      couponId: applied?.coupon.id ?? null,
       zonePricingRuleId: priced.zonePricingRuleId,
       pricingSnapshot: priced.snapshot,
       customerNote: input.customerNote ?? null,
@@ -380,10 +399,19 @@ async function placeOrderTx(
         costPricePaisa: o.costPricePaisa,
         fulfilmentStatus: "allocated" as const,
         substitutionPreference: l.substitutionPreference,
+        substituteVariantId: l.substitutionPreference === "specific_item" ? l.substituteVariantId : null,
       };
     }),
   );
 
+  if (applied) {
+    // For a free-delivery coupon the value given is the fee it waived (zero above the free threshold).
+    const rule = priced.snapshot.zonePricingRule;
+    const freeAnyway =
+      rule.freeDeliveryMinSubtotalPaisa !== null && itemsSubtotalPaisa >= rule.freeDeliveryMinSubtotalPaisa;
+    const value = applied.freeDelivery ? (freeAnyway ? 0 : rule.deliveryFeePaisa) : applied.discountPaisa;
+    await recordRedemption(tx, applied, userId, order.id, value);
+  }
   await tx.insert(orderStatusHistory).values({
     orderId: order.id,
     fromStatus: null,

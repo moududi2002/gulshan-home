@@ -1,0 +1,143 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { formatPaisa } from "@/lib/money";
+import { type ApiError, api } from "./api";
+
+/** Cancel button, shown only while the server still allows the customer to cancel. */
+export function CancelOrderButton({ orderId }: { orderId: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function cancel() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("POST", `/api/v1/me/orders/${orderId}/cancel`, {});
+      router.refresh();
+      setConfirming(false);
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      {confirming ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-body-sm">Cancel this order?</span>
+          <Button variant="danger" size="sm" loading={busy} onClick={cancel}>
+            Yes, cancel
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+            Keep order
+          </Button>
+        </div>
+      ) : (
+        <Button variant="secondary" size="sm" onClick={() => setConfirming(true)}>
+          Cancel order
+        </Button>
+      )}
+      <p aria-live="polite" className="mt-2 text-body-sm text-danger-600 empty:hidden">
+        {error}
+      </p>
+    </div>
+  );
+}
+
+export type PendingSubstitution = {
+  id: string;
+  originalName: string;
+  originalLabel: string;
+  originalQuantity: number;
+  replacementName: string | null;
+  replacementLabel: string | null;
+  replacementQuantity: number | null;
+  replacementUnitPricePaisa: number | null;
+  priceDiffPaisa: number;
+  expiresAt: string | null;
+};
+
+/** One proposal the customer must accept or decline (a substitute or a higher price). */
+export function SubstitutionDecision({ s }: { s: PendingSubstitution }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sameItem = !s.replacementName || s.replacementName === s.originalName;
+
+  async function decide(accept: boolean) {
+    setBusy(accept ? "accept" : "decline");
+    setError(null);
+    try {
+      await api("POST", `/api/v1/me/substitutions/${s.id}/decision`, { accept });
+      router.refresh();
+    } catch (err) {
+      setError((err as ApiError).message);
+      setBusy(null);
+    }
+  }
+
+  return (
+    <li className="rounded-md border border-saffron-500/60 bg-white p-4">
+      <p className="text-body font-medium">
+        {sameItem ? `${s.originalName} costs more today` : `Replace ${s.originalName} (${s.originalLabel})`}
+      </p>
+      <p className="mt-1 text-body-sm text-ink-600">
+        {sameItem
+          ? "The shop's price went up."
+          : `with ${s.replacementName}${s.replacementLabel ? ` (${s.replacementLabel})` : ""} × ${s.replacementQuantity ?? s.originalQuantity}`}
+        {s.replacementUnitPricePaisa != null ? ` at ${formatPaisa(s.replacementUnitPricePaisa)} each` : ""}.{" "}
+        {s.priceDiffPaisa > 0
+          ? `Your total goes up by ${formatPaisa(s.priceDiffPaisa)}.`
+          : s.priceDiffPaisa < 0
+            ? `Your total goes down by ${formatPaisa(-s.priceDiffPaisa)}.`
+            : "Your total stays the same."}
+      </p>
+      <p className="mt-1 text-caption text-ink-600">
+        If you don&apos;t answer in time, we leave this item out.
+      </p>
+      <div className="mt-3 flex gap-2">
+        <Button size="sm" loading={busy === "accept"} disabled={busy !== null} onClick={() => decide(true)}>
+          Accept
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          loading={busy === "decline"}
+          disabled={busy !== null}
+          onClick={() => decide(false)}
+        >
+          {sameItem ? "Remove item" : "Decline"}
+        </Button>
+      </div>
+      <p aria-live="polite" className="mt-2 text-body-sm text-danger-600 empty:hidden">
+        {error}
+      </p>
+    </li>
+  );
+}
+
+export function SignOutButton() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      variant="secondary"
+      loading={busy}
+      onClick={async () => {
+        setBusy(true);
+        await api("POST", "/api/v1/auth/logout").catch(() => null);
+        router.replace("/");
+        router.refresh();
+      }}
+    >
+      Sign out
+    </Button>
+  );
+}
