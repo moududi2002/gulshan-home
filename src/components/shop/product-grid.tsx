@@ -4,9 +4,11 @@ import { AddToCartButton } from "@/components/product/add-to-cart-button";
 import { ProductCard } from "@/components/product/product-card";
 import { cn } from "@/lib/utils";
 import { useCart } from "./cart-context";
+import { WishlistButton } from "./wishlist-button";
 
 /** What a card needs from the public catalog (no stock counts, availability is yes/no). */
 export type GridProduct = {
+  id?: string;
   slug: string;
   nameEn: string;
   image: { url: string; altEn: string } | null;
@@ -27,7 +29,7 @@ export function cardVariant(p: GridProduct) {
   return [...pool].sort((a, b) => a.pricePaisa - b.pricePaisa)[0];
 }
 
-function Tile({ product }: { product: GridProduct }) {
+function Tile({ product, removable }: { product: GridProduct; removable?: boolean }) {
   const { quantityOf, setQuantity } = useCart();
   const v = cardVariant(product);
   const available = v.available !== false;
@@ -43,24 +45,45 @@ function Tile({ product }: { product: GridProduct }) {
         stock: available ? v.maxPerOrder : 0,
       }}
       action={
-        <AddToCartButton
-          productName={`${product.nameEn} ${v.label}`}
-          quantity={quantityOf(v.id)}
-          max={available ? v.maxPerOrder : 0}
-          onQuantityChange={(next) => void setQuantity(v.id, next)}
-        />
+        <>
+          <AddToCartButton
+            productName={`${product.nameEn} ${v.label}`}
+            quantity={quantityOf(v.id)}
+            max={available ? v.maxPerOrder : 0}
+            onQuantityChange={(next) => void setQuantity(v.id, next)}
+          />
+          {removable && product.id ? (
+            <WishlistButton
+              variant="remove"
+              productId={product.id}
+              productName={product.nameEn}
+              initialSaved
+              signedIn
+              returnTo="/account/wishlist"
+            />
+          ) : null}
+        </>
       }
     />
   );
 }
 
 /** Grid of products: 2 columns on phones, 3 on tablets, 4 on desktop (5 on wide category pages). */
-export function ProductGrid({ products, wide = false }: { products: GridProduct[]; wide?: boolean }) {
+export function ProductGrid({
+  products,
+  wide = false,
+  removable = false,
+}: {
+  products: GridProduct[];
+  wide?: boolean;
+  /** Wishlist page: each card also gets a "Remove" action. */
+  removable?: boolean;
+}) {
   return (
     <ul className={cn("grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4", wide && "xl:grid-cols-5")}>
       {products.map((p) => (
         <li key={p.slug}>
-          <Tile product={p} />
+          <Tile product={p} removable={removable} />
         </li>
       ))}
     </ul>

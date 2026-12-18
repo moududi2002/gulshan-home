@@ -10,7 +10,9 @@ export const STAFF_NAV = {
     { href: "/ops", label: "Orders" },
     { href: "/ops/refunds", label: "Refunds" },
     { href: "/ops/cod", label: "Cash collected" },
+    { href: "/ops/support", label: "Support" },
   ],
+  support: [{ href: "/support", label: "Requests" }],
   store: [{ href: "/store", label: "Pick list" }],
   rider: [
     { href: "/rider", label: "Deliveries" },
@@ -20,6 +22,7 @@ export const STAFF_NAV = {
     { href: "/admin", label: "Overview" },
     { href: "/admin/coupons", label: "Coupons" },
     { href: "/admin/pricing", label: "Fees and limits" },
+    { href: "/admin/business", label: "Business details" },
   ],
 } as const;
 

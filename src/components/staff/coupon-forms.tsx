@@ -25,6 +25,7 @@ export function CouponCreateForm({ zones }: { zones: { code: string; nameEn: str
     limitTotal: "",
     perUser: "1",
     firstOrderOnly: false,
+    showOnOffers: false,
     zones: [] as string[],
   });
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +46,7 @@ export function CouponCreateForm({ zones }: { zones: { code: string; nameEn: str
       usageLimitPerUser: Number(f.perUser) || 1,
       usageLimitTotal: f.limitTotal ? Number(f.limitTotal) : null,
       firstOrderOnly: f.firstOrderOnly,
+      showOnOffers: f.showOnOffers,
       zones: f.zones,
     };
     if (f.type === "flat") body.amountPaisa = toPaisa(f.amount);
@@ -158,6 +160,15 @@ export function CouponCreateForm({ zones }: { zones: { code: string; nameEn: str
         />
         First order only
       </label>
+      <label className="flex min-h-11 items-center gap-2 self-end text-body-sm">
+        <input
+          type="checkbox"
+          className="size-4 accent-green-700"
+          checked={f.showOnOffers}
+          onChange={(e) => set("showOnOffers", e.target.checked)}
+        />
+        Show on the Offers page
+      </label>
       <Input
         className="md:col-span-2"
         label="Description (shown to customers)"
@@ -197,7 +208,16 @@ export function CouponCreateForm({ zones }: { zones: { code: string; nameEn: str
   );
 }
 
-export function CouponToggle({ id, active }: { id: string; active: boolean }) {
+/** One PATCH flag on a coupon (pause / resume, list on the Offers page). */
+export function CouponToggle({
+  id,
+  active,
+  field = "isActive",
+}: {
+  id: string;
+  active: boolean;
+  field?: "isActive" | "showOnOffers";
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -211,7 +231,7 @@ export function CouponToggle({ id, active }: { id: string; active: boolean }) {
           setBusy(true);
           setError(null);
           try {
-            await api("PATCH", `/api/v1/admin/coupons/${id}`, { isActive: !active });
+            await api("PATCH", `/api/v1/admin/coupons/${id}`, { [field]: !active });
             router.refresh();
           } catch (err) {
             setError((err as ApiError).message);
@@ -220,7 +240,13 @@ export function CouponToggle({ id, active }: { id: string; active: boolean }) {
           }
         }}
       >
-        {active ? "Pause" : "Turn on"}
+        {field === "isActive"
+          ? active
+            ? "Pause"
+            : "Turn on"
+          : active
+            ? "Hide from Offers"
+            : "Show on Offers"}
       </Button>
       <span aria-live="polite" className="text-caption text-danger-600 empty:hidden">
         {error}

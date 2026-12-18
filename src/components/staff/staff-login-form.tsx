@@ -6,7 +6,7 @@ import { ApiError, api } from "@/components/shop/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type Surface = "admin" | "ops" | "store" | "rider";
+type Surface = "admin" | "ops" | "store" | "rider" | "support";
 type Step =
   | { kind: "phone" }
   | { kind: "code"; challengeId: string }

@@ -7,6 +7,7 @@ export const SURFACE_TITLE = {
   ops: "Operations",
   store: "Store portal",
   rider: "Rider",
+  support: "Support desk",
 } as const;
 
 /** Sign-in screen for one staff surface. Already signed in → straight to the panel. */

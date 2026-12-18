@@ -13,6 +13,7 @@ export const DEMO_STAFF = {
   rider: "01700000003",
   admin: "01700000004",
   opsManager: "01700000005",
+  support: "01700000006",
 } as const;
 
 /** A fresh customer number per call, so per-phone sign-in limits never collide. */
@@ -70,7 +71,11 @@ export async function signInCustomer(page: Page, phone: string, next = "/account
 const authenticatorSecrets = new Map<string, string>();
 
 /** Signs a staff member in to one panel (`/ops`, `/store`, `/rider`, `/admin`). */
-export async function signInStaff(page: Page, surface: "ops" | "store" | "rider" | "admin", phone: string) {
+export async function signInStaff(
+  page: Page,
+  surface: "ops" | "store" | "rider" | "admin" | "support",
+  phone: string,
+) {
   await page.goto(`/${surface}/login`);
   await page.getByLabel("Mobile number").fill(phone);
   const since = logMark();
@@ -194,7 +199,7 @@ export async function placeCodOrder(
  */
 export async function staffPage(
   browser: Browser,
-  surface: "ops" | "store" | "rider" | "admin",
+  surface: "ops" | "store" | "rider" | "admin" | "support",
   phone: string,
   viewport: { width: number; height: number } = DESKTOP,
 ) {

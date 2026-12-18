@@ -1,6 +1,6 @@
 import { and, eq, notInArray } from "drizzle-orm";
 import type { Database } from "../db/client";
-import { notifications, orderItems, orders, outboxEvents, users } from "../db/schema";
+import { notifications, orderItems, orders, outboxEvents, supportTickets, users } from "../db/schema";
 import { serverEnv } from "../env";
 import { queueEmail } from "../notify/email";
 import { queueSms } from "../notify/sms";
@@ -194,7 +194,62 @@ function inApp(
   };
 }
 
+/** A new support ticket: an alert to STAFF_ALERT_EMAIL, when one is set. */
+const ticketOpened: Handler = async (db, ev) => {
+  const to = serverEnv().STAFF_ALERT_EMAIL;
+  if (!to || typeof ev.payload.ticketId !== "string") return;
+  const [t] = await db
+    .select({ ticketNo: supportTickets.ticketNo, subject: supportTickets.subject })
+    .from(supportTickets)
+    .where(eq(supportTickets.id, ev.payload.ticketId));
+  if (!t) return;
+  await queueEmail(db, {
+    userId: null,
+    recipient: to,
+    templateKey: "staff_alert",
+    payload: {
+      title: `New support request · ${t.ticketNo}`,
+      detail: `Subject: ${t.subject}`,
+      link: new URL(`/support/tickets/${ev.payload.ticketId}`, serverEnv().NEXT_PUBLIC_SITE_URL).toString(),
+    },
+    dedupeKey: `email:${ev.id}`,
+  });
+};
+
+/** Support replied to a customer: an in-app note and an SMS (one each per event). */
+const ticketReplied: Handler = async (db, ev, now) => {
+  if (typeof ev.payload.ticketId !== "string") return;
+  const [t] = await db
+    .select({ ticketNo: supportTickets.ticketNo, userId: supportTickets.userId, phone: users.phone })
+    .from(supportTickets)
+    .innerJoin(users, eq(users.id, supportTickets.userId))
+    .where(eq(supportTickets.id, ev.payload.ticketId));
+  if (!t?.userId) return;
+  const payload = { ticketId: ev.payload.ticketId, ticketNo: t.ticketNo };
+  await db
+    .insert(notifications)
+    .values({
+      userId: t.userId,
+      channel: "in_app",
+      templateKey: "support_reply",
+      payload,
+      status: "sent",
+      sentAt: now,
+      dedupeKey: `in_app:${ev.id}`,
+    })
+    .onConflictDoNothing({ target: notifications.dedupeKey });
+  await queueSms(db, {
+    userId: t.userId,
+    recipient: t.phone,
+    templateKey: "support_reply",
+    payload,
+    dedupeKey: `sms:${ev.id}`,
+  });
+};
+
 export const HANDLERS: Record<string, Handler> = {
+  "support.ticket_opened": ticketOpened,
+  "support.staff_replied": ticketReplied,
   "order.placed": all(
     inApp("order_placed", () => ({})),
     // An online-payment order is "placed" for the customer only once the payment is verified.

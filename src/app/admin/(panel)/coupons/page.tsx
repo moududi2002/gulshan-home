@@ -89,6 +89,9 @@ async function Coupons() {
                         {live ? "Live" : c.isActive ? "Scheduled or ended" : "Paused"}
                       </span>
                       <CouponToggle id={c.id} active={c.isActive} />
+                      <span className="mt-2 block">
+                        <CouponToggle id={c.id} active={c.showOnOffers} field="showOnOffers" />
+                      </span>
                     </td>
                   </tr>
                 );

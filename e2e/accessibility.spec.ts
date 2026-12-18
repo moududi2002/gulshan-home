@@ -28,6 +28,13 @@ const PUBLIC_PAGES = [
   ["store sign in", "/store/login"],
   ["rider sign in", "/rider/login"],
   ["admin sign in", "/admin/login"],
+  ["support sign in", "/support/login"],
+  ["offers", "/offers"],
+  ["contact (signed out)", "/contact"],
+  ["about", "/about"],
+  ["faq", "/faq"],
+  ["privacy", "/privacy"],
+  ["terms", "/terms"],
 ] as const;
 
 for (const viewport of [PHONE, DESKTOP]) {
@@ -51,6 +58,9 @@ test("cart, checkout, account and order pages", async ({ browser }) => {
     ["orders", "/account/orders"],
     ["account", "/account"],
     ["order again", `/account/orders/${orderId}`],
+    ["contact (signed in)", `/contact?order=${orderId}`],
+    ["support list", "/account/support"],
+    ["wishlist", "/account/wishlist"],
   ] as const) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");

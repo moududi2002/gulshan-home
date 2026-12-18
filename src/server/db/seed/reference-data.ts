@@ -88,6 +88,20 @@ export const CATEGORY_SEED = [
 /** Business settings decided in the PRD (all editable later from the admin panel). */
 export const SETTING_SEED: { key: string; value: unknown; description: string }[] = [
   {
+    key: "business_profile",
+    value: {
+      tradeName: "Gulshan Home",
+      legalName: null,
+      address: null,
+      tradeLicenseNo: null,
+      supportPhone: null,
+      whatsappPhone: null,
+      supportEmail: null,
+      policiesUpdatedOn: null,
+    },
+    description: "Business name, address and support contacts shown on Contact, About, Privacy and Terms",
+  },
+  {
     key: "operating_hours",
     value: { timezone: "Asia/Dhaka", open: "08:00", close: "22:00" },
     description: "Daily ordering and delivery hours (PRD Q1)",

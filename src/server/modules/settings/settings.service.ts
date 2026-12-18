@@ -4,6 +4,40 @@ import type { DbOrTx } from "../../db/client";
 import { systemSettings } from "../../db/schema";
 import { AppError } from "../../http/errors";
 
+const optionalText = (max: number) => z.string().trim().min(1).max(max).nullable().default(null);
+
+/**
+ * Who runs the shop and how customers reach it. Shown on Contact, About, Privacy and Terms.
+ * Everything except the trade name starts empty: the owner fills it in (admin → Business details);
+ * pages leave out what is not set rather than showing a made-up value.
+ */
+export const businessProfileSchema = z.object({
+  tradeName: z.string().trim().min(1).max(80),
+  legalName: optionalText(120),
+  address: optionalText(300),
+  tradeLicenseNo: optionalText(60),
+  supportPhone: z
+    .string()
+    .trim()
+    .regex(/^\+8801[3-9]\d{8}$/, "Use the +8801XXXXXXXXX format")
+    .nullable()
+    .default(null),
+  whatsappPhone: z
+    .string()
+    .trim()
+    .regex(/^\+8801[3-9]\d{8}$/, "Use the +8801XXXXXXXXX format")
+    .nullable()
+    .default(null),
+  supportEmail: z.email().max(120).nullable().default(null),
+  /** Date the privacy policy and terms were last reviewed, YYYY-MM-DD. */
+  policiesUpdatedOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .default(null),
+});
+export type BusinessProfile = z.infer<typeof businessProfileSchema>;
+
 /**
  * Typed readers for `system_settings` rows. Values are validated on every read so a bad
  * edit in the admin panel fails loudly instead of silently changing behaviour.
@@ -53,6 +87,7 @@ const SCHEMAS = {
     maxLines: z.number().int().min(1).max(200),
     guestCartDays: z.number().int().min(1).max(90),
   }),
+  business_profile: businessProfileSchema,
 } as const;
 
 export type SettingKey = keyof typeof SCHEMAS;
@@ -69,4 +104,30 @@ export async function getSetting<K extends SettingKey>(db: DbOrTx, key: K): Prom
     throw new AppError("service_unavailable", "This feature is not configured yet.");
   }
   return parsed.data as SettingValue<K>;
+}
+
+/** Business details for public pages; falls back to the trade name only if the row is missing. */
+export async function getBusinessProfile(db: DbOrTx): Promise<BusinessProfile> {
+  try {
+    return await getSetting(db, "business_profile");
+  } catch (e) {
+    // Not set up yet (or invalid): pages fall back to the trade name alone.
+    if (e instanceof AppError) return businessProfileSchema.parse({ tradeName: "Gulshan Home" });
+    throw e;
+  }
+}
+
+/** Replaces one setting after validating it (callers check permission and write the audit log). */
+export async function putSetting<K extends SettingKey>(
+  db: DbOrTx,
+  key: K,
+  value: SettingValue<K>,
+  updatedBy: string,
+): Promise<SettingValue<K>> {
+  const parsed = SCHEMAS[key].parse(value) as SettingValue<K>;
+  await db
+    .insert(systemSettings)
+    .values({ key, value: parsed, updatedBy })
+    .onConflictDoUpdate({ target: systemSettings.key, set: { value: parsed, updatedBy } });
+  return parsed;
 }
