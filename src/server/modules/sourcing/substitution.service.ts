@@ -28,6 +28,8 @@ import { type Actor, audit, maybeAvailabilityConfirmed, releaseLine, tryAuto } f
  * - best match: applied at once unless the line costs more than `bestMatchMaxPriceIncreasePct` extra.
  * - specific item: applied at once if it is the customer's chosen item within the same limit.
  * - call me: always waits for a decision (ops record it after the call).
+ * Prepaid (online) orders: nothing that raises the line is allowed, because the customer has
+ * already paid and we never ask for more (owner, 2026-12-18). Only equal or cheaper items.
  * A proposal that waits moves the order to `awaiting_customer_approval`. If nobody decides
  * within `approvalTimeoutMinutes`, it expires and the line is dropped; the order continues.
  */
@@ -204,6 +206,14 @@ export async function proposeSubstitution(
       };
     }
 
+    if (order.paymentMethod !== "cod" && (values.priceDiffPaisa ?? 0) > 0) {
+      throw new AppError(
+        "conflict",
+        "This order is paid online: offer only an item that costs the same or less.",
+        undefined,
+        { reason: "prepaid_no_increase", priceDiffPaisa: values.priceDiffPaisa },
+      );
+    }
     const expiresAt = values.requiresApproval
       ? new Date(now.getTime() + approvalTimeoutMinutes * 60_000)
       : null;

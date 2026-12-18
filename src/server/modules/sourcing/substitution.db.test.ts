@@ -183,6 +183,43 @@ async function sourcingOrder() {
 }
 
 describe("substitutions", () => {
+  it("never raises a prepaid order: no dearer items, no price rise, no extra weight", async () => {
+    const o = await sourcingOrder();
+    // Test shortcut: the order was paid online (the PayStation flow has its own tests).
+    await db.update(orders).set({ paymentMethod: "paystation" }).where(eq(orders.id, o.orderId));
+
+    const rise = await proposePost(
+      post(ops.cookie, { kind: "price_change", unitPricePaisa: 16_000 }),
+      params(o.line(v.rice)),
+    );
+    expect(rise.status).toBe(409);
+    expect((await read(rise)).error.details.reason).toBe("prepaid_no_increase");
+
+    // Fish weighed heavier than ordered: charged at most what was ordered (no tolerance).
+    const fish = await lineOf(o.line(v.fish));
+    await pickPost(
+      post(picker.cookie, {
+        result: "picked",
+        finalWeightG: Math.round((fish.estimatedWeightG ?? 1000) * 1.08),
+      }),
+      params(o.line(v.fish)),
+    );
+    expect((await lineOf(o.line(v.fish))).lineTotalPaisa).toBe(fish.unitPricePaisa * fish.quantity);
+
+    // Rice (2 × ৳140) not found: a cheaper replacement is fine, a dearer one is refused.
+    await pickPost(post(picker.cookie, { result: "not_found" }), params(o.line(v.rice)));
+    const dearer = await proposePost(
+      post(ops.cookie, { kind: "replacement", variantId: v.fish, quantity: 1 }),
+      params(o.line(v.rice)),
+    );
+    expect(dearer.status).toBe(409);
+    const cheaper = await proposePost(
+      post(ops.cookie, { kind: "replacement", variantId: v.oil, quantity: 1 }),
+      params(o.line(v.rice)),
+    );
+    expect(cheaper.status).toBe(201);
+  });
+
   it("applies a cheaper best-match substitute at once", async () => {
     const o = await sourcingOrder();
     // Fish (best match) not found → ops offer 2 × rice instead (৳280 vs ৳1,200).
