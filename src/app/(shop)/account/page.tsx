@@ -1,11 +1,13 @@
-import { MapPin, Package } from "lucide-react";
+import { eq } from "drizzle-orm";
+import { Mail, MapPin, Package } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Container } from "@/components/shop/container";
-import { SignOutButton } from "@/components/shop/order-actions";
+import { EmailForm, SignOutButton } from "@/components/shop/order-actions";
 import { PageSkeleton } from "@/components/shop/page-skeleton";
+import { users } from "@/server/db/schema";
 import { listAddresses } from "@/server/modules/zones/address.service";
 import { getShopContext } from "@/server/web/shop-context";
 
@@ -14,7 +16,10 @@ export const metadata: Metadata = { title: "Your account", robots: { index: fals
 async function AccountContent() {
   const { db, userId, phone } = await getShopContext();
   if (!userId) redirect("/login?next=/account");
-  const addresses = await listAddresses(db, userId);
+  const [addresses, [me]] = await Promise.all([
+    listAddresses(db, userId),
+    db.select({ email: users.email }).from(users).where(eq(users.id, userId)),
+  ]);
   return (
     <Container className="py-8">
       <h1 className="font-display text-h1 font-semibold">Your account</h1>
@@ -51,6 +56,15 @@ async function AccountContent() {
               ))}
             </ul>
           )}
+        </section>
+        <section
+          aria-labelledby="mail"
+          className="rounded-lg border border-stone-200 bg-white p-5 md:col-span-2"
+        >
+          <h2 id="mail" className="flex items-center gap-2 text-body font-medium">
+            <Mail className="size-5 text-green-700" aria-hidden /> Email for receipts
+          </h2>
+          <EmailForm current={me?.email ?? null} />
         </section>
       </div>
       <div className="mt-8">

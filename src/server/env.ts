@@ -53,6 +53,31 @@ const serverEnvSchema = databaseEnvSchema.extend({
   PAYSTATION_MODE: optional(z.enum(["sandbox", "live"])),
   PAYSTATION_MERCHANT_ID: optional(z.string().min(1)),
   PAYSTATION_PASSWORD: optional(z.string().min(1)),
+  /**
+   * Email through an SMTP mailbox (e.g. the hosting provider's). "none" = no email is sent.
+   * Port 465 uses TLS from the start; 587 upgrades with STARTTLS. TLS is always required.
+   */
+  EMAIL_PROVIDER: z.enum(["none", "smtp"]).default("none"),
+  SMTP_HOST: optional(z.string().min(1)),
+  SMTP_PORT: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().min(1).max(65535).default(465),
+  ),
+  SMTP_USER: optional(z.string().min(1)),
+  SMTP_PASSWORD: optional(z.string().min(1)),
+  /** Sender shown to customers, e.g. "Gulshan Home <orders@example.com>". */
+  EMAIL_FROM: optional(z.string().min(3)),
+  /** Where operations alerts go (late payments, amount mismatches). Optional. */
+  STAFF_ALERT_EMAIL: optional(z.email()),
+  /**
+   * Google Maps browser key (Maps JavaScript API). Public by design: restrict it in Google
+   * Cloud to this site's domain and to the Maps JavaScript API. Unset = no in-page maps.
+   */
+  GOOGLE_MAPS_BROWSER_KEY: optional(z.string().min(10)),
+  /** Google Cloud map id (needed for markers). Unset = Google's DEMO_MAP_ID, fine for testing only. */
+  GOOGLE_MAPS_MAP_ID: optional(z.string().min(1)),
+  /** Map start point "lat,lng" when an area has no drawn boundary (e.g. 23.7925,90.4078). */
+  MAP_DEFAULT_CENTER: optional(z.string().regex(/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/)),
   /** Sent as cust_email (required by PayStation) when the customer has no email on file. */
   PAYSTATION_DEFAULT_EMAIL: optional(z.email()),
   DEV_OTP_LOG: z.enum(["true", "false"]).default("false"),
@@ -87,6 +112,11 @@ export function serverEnv(): ServerEnv {
   ) {
     throw new Error(
       "Invalid server environment: PAYSTATION_MODE needs PAYSTATION_MERCHANT_ID, PAYSTATION_PASSWORD and PAYSTATION_DEFAULT_EMAIL",
+    );
+  }
+  if (e.EMAIL_PROVIDER === "smtp" && (!e.SMTP_HOST || !e.SMTP_USER || !e.SMTP_PASSWORD || !e.EMAIL_FROM)) {
+    throw new Error(
+      "Invalid server environment: EMAIL_PROVIDER=smtp needs SMTP_HOST, SMTP_USER, SMTP_PASSWORD and EMAIL_FROM",
     );
   }
   if (e.NODE_ENV === "production" && e.PAYSTATION_MODE === "sandbox") {

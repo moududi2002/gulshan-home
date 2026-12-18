@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { dhakaDayKey, formatDay, formatWindow } from "@/lib/dhaka-time";
 import { formatPaisa } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import type { LatLng, MapConfig } from "@/components/maps/google-maps";
+import { AddressPin } from "./address-pin";
 import { ApiError, api } from "./api";
 import { useCart } from "./cart-context";
 
@@ -145,6 +147,7 @@ export function CheckoutForm({
   asap,
   paymentMethods,
   onlineChargeToCustomer,
+  map,
 }: {
   zone: { code: string; nameEn: string };
   addresses: CheckoutAddress[];
@@ -155,6 +158,8 @@ export function CheckoutForm({
   paymentMethods: Method[];
   /** The gateway's charge is added on PayStation's page. */
   onlineChargeToCustomer: boolean;
+  /** Google Maps settings, or null when maps are not configured. */
+  map: MapConfig;
 }) {
   const router = useRouter();
   const { cart, replace } = useCart();
@@ -166,6 +171,7 @@ export function CheckoutForm({
   );
   const [adding, setAdding] = useState(initialAddresses.length === 0);
   const [draft, setDraft] = useState(EMPTY_ADDRESS);
+  const [pin, setPin] = useState<LatLng | null>(null);
   const [addrErrors, setAddrErrors] = useState<string | null>(null);
   const [savingAddr, setSavingAddr] = useState(false);
 
@@ -239,6 +245,8 @@ export function CheckoutForm({
           floor: opt(draft.floor),
           landmark: opt(draft.landmark),
           deliveryNote: opt(draft.deliveryNote),
+          lat: pin?.lat ?? null,
+          lng: pin?.lng ?? null,
         },
       );
       const line = [
@@ -262,6 +270,7 @@ export function CheckoutForm({
       ]);
       setAddressId(address.id);
       setDraft(EMPTY_ADDRESS);
+      setPin(null);
       setAdding(false);
     } catch (err) {
       const e2 = err as ApiError;
@@ -452,6 +461,7 @@ export function CheckoutForm({
                 onChange={(e) => setDraft({ ...draft, deliveryNote: e.target.value })}
               />
               <p className="text-body-sm text-ink-600 sm:col-span-2">Area: {zone.nameEn}</p>
+              <AddressPin map={map} zoneCode={zone.code} value={pin} onChange={setPin} />
               {addrErrors ? (
                 <p
                   role="alert"

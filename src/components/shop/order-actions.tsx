@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { formatPaisa } from "@/lib/money";
 import { type ApiError, api } from "./api";
 
@@ -172,5 +173,55 @@ export function PayNowButton({ orderId, label = "Pay now" }: { orderId: string; 
         {error}
       </p>
     </div>
+  );
+}
+
+/** Asks for a confirmation link to be sent to a new receipt email. */
+export function EmailForm({ current }: { current: string | null }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api("POST", "/api/v1/me/email", { email: email.trim() });
+      setSent(email.trim());
+      setEmail("");
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-2 space-y-2" noValidate>
+      <p className="text-body-sm text-ink-600">
+        {current ? `Receipts go to ${current}.` : "Add an email to get order receipts."}
+      </p>
+      <div className="flex items-end gap-2">
+        <Input
+          className="flex-1"
+          label={current ? "New email" : "Email"}
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Button type="submit" variant="secondary" loading={busy} disabled={!email.includes("@")}>
+          Send link
+        </Button>
+      </div>
+      <p aria-live="polite" className="text-body-sm empty:hidden">
+        {sent ? `We sent a confirmation link to ${sent}. Open it to finish.` : null}
+      </p>
+      <p aria-live="polite" className="text-body-sm text-danger-600 empty:hidden">
+        {error}
+      </p>
+    </form>
   );
 }

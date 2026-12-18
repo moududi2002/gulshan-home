@@ -102,6 +102,9 @@ export const SETTING_SEED: { key: string; value: unknown; description: string }[
       // Orders per zone per slot at launch (owner decision 2026-12-17; editable in settings).
       slotCapacityPerZone: 12,
       bookingDaysAhead: 3,
+      // Live tracking: a rider position every 15 s while delivering, deleted 7 days after.
+      trackingIntervalSeconds: 15,
+      trackingRetentionDays: 7,
     },
     description: "Scheduled 1-hour slots plus ASAP when riders are free (PRD Q2)",
   },

@@ -31,6 +31,10 @@ const SCHEMAS = {
     asapTargetMinutes: z.number().int().min(10).max(240),
     slotCapacityPerZone: z.number().int().min(1).max(500),
     bookingDaysAhead: z.number().int().min(1).max(14),
+    /** Rider phones send their position at most this often while delivering. */
+    trackingIntervalSeconds: z.number().int().min(5).max(300).default(15),
+    /** Rider positions are deleted this many days after the delivery ends (privacy). */
+    trackingRetentionDays: z.number().int().min(1).max(90).default(7),
   }),
   sourcing: z.object({ maxStoresPerOrder: z.number().int().min(1).max(10) }),
   sla_timers: z.object({

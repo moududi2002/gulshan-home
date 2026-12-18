@@ -3,11 +3,12 @@ import { MapPin, Phone, Store } from "lucide-react";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shop/page-skeleton";
 import { RefreshButton } from "@/components/staff/refresh-button";
-import { AssignmentAction, ShiftToggle } from "@/components/staff/rider-actions";
+import { AssignmentAction, LocationSharing, ShiftToggle } from "@/components/staff/rider-actions";
 import { formatDay, formatWindow } from "@/lib/dhaka-time";
 import { formatPaisa } from "@/lib/money";
 import { deliveryPersonnel } from "@/server/db/schema";
 import { listRiderAssignments } from "@/server/modules/delivery/delivery.service";
+import { getSetting } from "@/server/modules/settings/settings.service";
 import { requireStaff } from "@/server/web/staff-context";
 
 const STEP: Record<string, string> = {
@@ -33,12 +34,13 @@ function mapsUrl(a: {
 
 async function Work() {
   const { db, principal } = await requireStaff("rider");
-  const [[me], { items }] = await Promise.all([
+  const [[me], { items }, { trackingIntervalSeconds }] = await Promise.all([
     db
       .select({ status: deliveryPersonnel.status })
       .from(deliveryPersonnel)
       .where(eq(deliveryPersonnel.userId, principal.userId)),
     listRiderAssignments(db, principal, "active"),
+    getSetting(db, "delivery_modes"),
   ]);
   return (
     <div className="mx-auto max-w-lg space-y-4">
@@ -130,6 +132,9 @@ async function Work() {
             ) : (
               <p className="text-body-sm text-ink-600">Already paid. Collect nothing.</p>
             )}
+            {["picked_up", "out_for_delivery"].includes(a.status) ? (
+              <LocationSharing assignmentId={a.id} intervalSeconds={trackingIntervalSeconds} />
+            ) : null}
             <AssignmentAction id={a.id} status={a.status} collectPaisa={a.collectPaisa} />
           </article>
         ))

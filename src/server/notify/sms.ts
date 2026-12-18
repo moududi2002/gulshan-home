@@ -1,7 +1,8 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { Database, DbOrTx } from "../db/client";
 import { notifications } from "../db/schema";
 import { SmsDeliveryError, type SmsSender } from "../auth/sms";
+import { claimDue } from "./queue";
 
 /**
  * Customer SMS (ADR 0019). Messages are queued as `notifications` rows (channel = sms) in the
@@ -74,37 +75,6 @@ export async function queueSms(
     .onConflictDoNothing({ target: notifications.dedupeKey });
 }
 
-/**
- * Claims due SMS rows (SKIP LOCKED, so workers never share one) and marks the attempt by
- * bumping `attempts` and `updated_at`; the backoff (30s, 1m, 2m, 4m) then keeps other workers
- * off the row until the next try.
- */
-async function claimDue(db: Database, now: Date, limit: number) {
-  return db
-    .update(notifications)
-    .set({ attempts: sql`${notifications.attempts} + 1`, updatedAt: now })
-    .where(
-      inArray(
-        notifications.id,
-        db
-          .select({ id: notifications.id })
-          .from(notifications)
-          .where(
-            and(
-              eq(notifications.channel, "sms"),
-              eq(notifications.status, "queued"),
-              sql`(${notifications.attempts} = 0 or ${notifications.updatedAt} <= ${now}::timestamptz
-                   - make_interval(secs => 30 * power(2, greatest(${notifications.attempts} - 1, 0))))`,
-            ),
-          )
-          .orderBy(notifications.createdAt)
-          .limit(limit)
-          .for("update", { skipLocked: true }),
-      ),
-    )
-    .returning();
-}
-
 export async function deliverQueuedSms(
   db: Database,
   sender: SmsSender | null,
@@ -116,7 +86,7 @@ export async function deliverQueuedSms(
     await db.update(notifications).set({ status: "failed", lastError }).where(eq(notifications.id, id));
     out.failed++;
   };
-  for (const n of await claimDue(db, now, limit)) {
+  for (const n of await claimDue(db, "sms", now, limit)) {
     const text = renderSms(n.templateKey, n.payload);
     if (!sender) {
       await fail(n.id, "sms_not_configured");

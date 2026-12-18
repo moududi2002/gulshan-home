@@ -8,6 +8,7 @@ import { livePaymentMethods } from "@/server/modules/orders/checkout.service";
 import { getSetting } from "@/server/modules/settings/settings.service";
 import { listAddresses } from "@/server/modules/zones/address.service";
 import { getSlots } from "@/server/modules/zones/zones.service";
+import { mapConfig } from "@/server/web/map-config";
 import { getShopContext } from "@/server/web/shop-context";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -51,6 +52,7 @@ async function CheckoutContent() {
         asap={modes.asapEnabled ? { targetMinutes: modes.asapTargetMinutes } : null}
         paymentMethods={methods}
         onlineChargeToCustomer={payments.gatewayChargePaidBy === "customer"}
+        map={mapConfig()}
       />
     </Container>
   );
