@@ -30,6 +30,7 @@ pnpm install --frozen-lockfile --prefer-offline
 log "building"
 (
   load_env "$GH_ETC/app.env"
+  if [[ -n "$GH_BUILD_MEMORY_MB" ]]; then export NODE_OPTIONS="--max-old-space-size=$GH_BUILD_MEMORY_MB"; fi
   NEXT_TELEMETRY_DISABLED=1 pnpm build
 )
 
@@ -47,7 +48,7 @@ ln -sfn "$RELEASE" "$GH_CURRENT.new" && mv -T "$GH_CURRENT.new" "$GH_CURRENT"
 log "switched current → $RELEASE"
 
 cd "$GH_CURRENT"
-GH_PORT="$GH_PORT" pm2 startOrReload ecosystem.config.cjs --update-env
+pm2 startOrReload ecosystem.config.cjs --update-env
 
 if wait_healthy 90; then
   pm2 save >/dev/null

@@ -21,3 +21,16 @@
 - worker থামালে health 503 ("behind"), চালু করলে 200।
 - ব্যাকআপ ফাইল age এ এনক্রিপ্টেড; ভুল নাম দিলে restore অস্বীকার করে; ঠিক নামে restore হলে ডেটা ও migration মেলে।
 - আসল VPS, ডোমেইন, Let's Encrypt, ZendSMS, PayStation বা SMTP দিয়ে পরীক্ষা হয়নি। এগুলো মালিকের সার্ভারে `docs/deployment.md` এর তালিকা ধরে করতে হবে।
+
+## সংযোজন: শেয়ার্ড সার্ভার (2026-12-18)
+
+মালিকের VPS এ আগে থেকেই ~৩০টা অ্যাপ চলে (root এর PM2 আর nvm, সিস্টেম Node 20)। তাই:
+
+- Node 22 শুধু `gulshan` ইউজারের nvm এ; সিস্টেমের Node আর root এর nvm এ হাত দেওয়া হয় না।
+  system ইউজারের `.profile` না থাকলে লগইন shell nvm পায় না, তাই `/etc/skel` থেকে কপি করা হয়।
+- পোর্ট আর build এর heap সীমা `/etc/gulshan-home/deploy.env` থেকে আসে (`GH_PORT`, `GH_BUILD_MEMORY_MB`)।
+  `lib.sh` এখন `GH_PORT` export করে, তাই rollback এও একই পোর্ট থাকে (আগে auto-rollback ডিফল্ট 3000 এ ফিরত)।
+- Nginx ফাইল `render-nginx.sh` দিয়ে বানানো হয় (সাবডোমেইনে `www` ব্লক বাদ)।
+- মাপা হয়েছে: build এ সব node প্রসেস মিলিয়ে সর্বোচ্চ ~1.2 GB (heap সীমা 1536 MB)।
+
+ধাপগুলো [deployment-shared-server.md](../deployment-shared-server.md) এ।

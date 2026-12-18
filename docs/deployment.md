@@ -20,10 +20,13 @@
 | `deploy/scripts/deploy.sh`                     | নতুন release: build → ব্যাকআপ → migration → চালু → health check, ব্যর্থ হলে নিজে থেকে আগেরটায় ফেরে |
 | `deploy/scripts/rollback.sh`                   | আগের release এ ফেরা                                                                           |
 | `deploy/scripts/backup-db.sh`, `restore-db.sh` | এনক্রিপ্টেড ব্যাকআপ ও restore                                                                    |
+| `deploy/scripts/render-nginx.sh`               | ডোমেইন আর পোর্ট দিয়ে Nginx সাইট ফাইল বানায় (`--www`, `--bootstrap`)                            |
 | `deploy/scripts/preflight.sh`                  | সার্ভার ঠিকমতো সাজানো কিনা যাচাই (গোপন মান দেখায় না)                                           |
 | `deploy/systemd/gulshan-backup.*`              | দৈনিক ব্যাকআপের timer                                                                          |
-| `deploy/env/*.env.example`                     | তিনটা env ফাইলের নমুনা                                                                         |
+| `deploy/env/*.env.example`                     | env ফাইলের নমুনা (`deploy.env`: পোর্ট আর build মেমরি, গোপন কিছু নেই)                             |
 | `/api/health`                                  | uptime monitor এর জন্য: ডাটাবেস চলছে আর worker পিছিয়ে নেই হলে 200, না হলে 503                  |
+
+> সার্ভারে আগে থেকেই অন্য অ্যাপ চললে আগে [deployment-shared-server.md](deployment-shared-server.md) দেখুন: কোন ধাপ বাদ দিতে হবে আর কোনটা আলাদা করতে হবে, সেখানে লেখা আছে।
 
 ## ১. যা লাগবে
 
