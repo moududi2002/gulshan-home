@@ -23,6 +23,10 @@ export function databaseEnv(): z.infer<typeof databaseEnvSchema> {
   return parsed.data;
 }
 
+/** An empty value (`KEY=` in an env file) counts as not set. */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+
 const serverEnvSchema = databaseEnvSchema.extend({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   /** Public origin of the site; state-changing requests must come from it (CSRF defence). */
@@ -31,8 +35,26 @@ const serverEnvSchema = databaseEnvSchema.extend({
   OTP_PEPPER: z.string().min(32, "OTP_PEPPER must be at least 32 characters"),
   /** Set to "true" only behind Nginx, which sets X-Real-IP. Otherwise client IP headers are ignored. */
   TRUST_PROXY: z.enum(["true", "false"]).default("false"),
-  /** SMS gateway. "console" prints codes and works only in development with DEV_OTP_LOG=true. */
-  SMS_PROVIDER: z.enum(["none", "console"]).default("none"),
+  /**
+   * SMS gateway. "zend" sends through ZendSMS (needs ZENDSMS_API_KEY and ZENDSMS_SENDER_ID).
+   * "console" prints messages and works only in development with DEV_OTP_LOG=true.
+   */
+  SMS_PROVIDER: z.enum(["none", "console", "zend"]).default("none"),
+  ZENDSMS_API_KEY: optional(z.string().min(1)),
+  ZENDSMS_SENDER_ID: optional(z.string().min(1)),
+  ZENDSMS_BASE_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.url().default("https://api.zendsms.com"),
+  ),
+  /**
+   * PayStation online payments. Unset = the method is not offered. "sandbox" uses the test
+   * gateway (refused in production, so no test payment can ever complete a real order).
+   */
+  PAYSTATION_MODE: optional(z.enum(["sandbox", "live"])),
+  PAYSTATION_MERCHANT_ID: optional(z.string().min(1)),
+  PAYSTATION_PASSWORD: optional(z.string().min(1)),
+  /** Sent as cust_email (required by PayStation) when the customer has no email on file. */
+  PAYSTATION_DEFAULT_EMAIL: optional(z.email()),
   DEV_OTP_LOG: z.enum(["true", "false"]).default("false"),
   /** 32 random bytes, base64. Encrypts staff TOTP secrets. Required for staff two-factor. */
   TOTP_ENC_KEY: z.string().optional(),
@@ -53,7 +75,24 @@ export function serverEnv(): ServerEnv {
   if (parsed.data.NODE_ENV === "production" && parsed.data.DEV_OTP_LOG === "true") {
     throw new Error("Invalid server environment: DEV_OTP_LOG must not be enabled in production");
   }
-  cached = parsed.data;
+  const e = parsed.data;
+  if (e.SMS_PROVIDER === "zend" && (!e.ZENDSMS_API_KEY || !e.ZENDSMS_SENDER_ID)) {
+    throw new Error(
+      "Invalid server environment: SMS_PROVIDER=zend needs ZENDSMS_API_KEY and ZENDSMS_SENDER_ID",
+    );
+  }
+  if (
+    e.PAYSTATION_MODE &&
+    (!e.PAYSTATION_MERCHANT_ID || !e.PAYSTATION_PASSWORD || !e.PAYSTATION_DEFAULT_EMAIL)
+  ) {
+    throw new Error(
+      "Invalid server environment: PAYSTATION_MODE needs PAYSTATION_MERCHANT_ID, PAYSTATION_PASSWORD and PAYSTATION_DEFAULT_EMAIL",
+    );
+  }
+  if (e.NODE_ENV === "production" && e.PAYSTATION_MODE === "sandbox") {
+    throw new Error("Invalid server environment: PAYSTATION_MODE=sandbox must not be used in production");
+  }
+  cached = e;
   return cached;
 }
 

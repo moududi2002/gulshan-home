@@ -50,6 +50,13 @@
       "when": 1797539439036,
       "tag": "0006_order_item_substitute",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797554506334,
+      "tag": "0007_paystation_method",
+      "breakpoints": true
     }
   ]
 }

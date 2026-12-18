@@ -10,8 +10,10 @@ import { AppError } from "../../http/errors";
  */
 const SCHEMAS = {
   payments: z.object({
-    enabledMethods: z.array(z.enum(["cod", "bkash", "nagad", "sslcommerz"])).min(1),
+    enabledMethods: z.array(z.enum(["cod", "bkash", "nagad", "sslcommerz", "paystation"])).min(1),
     codRoundToTaka: z.boolean(),
+    /** Who bears the gateway's charge: the business, or the customer on top of the total. */
+    gatewayChargePaidBy: z.enum(["merchant", "customer"]).default("merchant"),
   }),
   operating_hours: z.object({
     timezone: z.literal("Asia/Dhaka"),

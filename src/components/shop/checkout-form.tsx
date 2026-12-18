@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Banknote, Check, Clock, MapPin, Plus, Tag } from "lucide-react";
+import { AlertCircle, Banknote, Check, Clock, MapPin, Plus, Smartphone, Tag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -32,11 +32,24 @@ type Breakdown = {
 };
 type Coupon = { code: string; description: string | null; discountPaisa: number; freeDelivery: boolean };
 
+type Method = "cod" | "paystation";
+
 const BLOCKER_TEXT: Record<string, string> = {
   below_min_order: "Your items are below this area's minimum order. Add a little more to continue.",
   cod_limit_exceeded:
-    "This total is above the cash on delivery limit, and online payment is not available yet. Please reduce the order.",
+    "This total is above the cash on delivery limit, and online payment is not available. Please reduce the order.",
 };
+
+/**
+ * The server's estimate is for cash on delivery. Online payment is always charged in whole
+ * taka, so re-round the same total for it (the server still decides the final amount).
+ */
+function forMethod(b: Breakdown, method: Method): Breakdown {
+  if (method === "cod") return b;
+  const before = b.grandTotalPaisa - b.roundingPaisa;
+  const roundingPaisa = Math.round(before / 100) * 100 - before;
+  return { ...b, roundingPaisa, grandTotalPaisa: before + roundingPaisa };
+}
 
 function Section({
   n,
@@ -130,12 +143,18 @@ export function CheckoutForm({
   otherAreaAddresses,
   slots,
   asap,
+  paymentMethods,
+  onlineChargeToCustomer,
 }: {
   zone: { code: string; nameEn: string };
   addresses: CheckoutAddress[];
   otherAreaAddresses: number;
   slots: Slot[];
   asap: { targetMinutes: number } | null;
+  /** Methods the admin switched on that are also connected. */
+  paymentMethods: Method[];
+  /** The gateway's charge is added on PayStation's page. */
+  onlineChargeToCustomer: boolean;
 }) {
   const router = useRouter();
   const { cart, replace } = useCart();
@@ -161,6 +180,7 @@ export function CheckoutForm({
   const [couponError, setCouponError] = useState<string | null>(null);
   const [checkingCoupon, setCheckingCoupon] = useState(false);
 
+  const [method, setMethod] = useState<Method | null>(paymentMethods[0] ?? null);
   const [note, setNote] = useState("");
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [confirmed, setConfirmed] = useState<Breakdown | null>(null);
@@ -179,19 +199,21 @@ export function CheckoutForm({
   // Summary: the server's confirmed numbers win; otherwise its cash-on-delivery estimate.
   // With a coupon, show our best estimate of the discounted total; the server still decides.
   const withCoupon = (b: Breakdown): Breakdown => {
-    if (!coupon) return b;
+    if (!coupon) return forMethod(b, method ?? "cod");
     const discount = Math.min(coupon.discountPaisa, b.itemsSubtotalPaisa);
     const waive = coupon.freeDelivery && !b.deliveryFeeWaived ? b.deliveryFeePaisa : 0;
-    return {
+    const discounted: Breakdown = {
       ...b,
       discountPaisa: discount,
       deliveryFeePaisa: b.deliveryFeePaisa - waive,
       deliveryFeeWaived: b.deliveryFeeWaived || waive > 0,
       grandTotalPaisa: Math.max(0, b.grandTotalPaisa - discount - waive),
     };
+    return forMethod(discounted, method ?? "cod");
   };
   const shown: Breakdown | null = confirmed ?? (est ? withCoupon({ ...est }) : null);
-  const blockers = est?.blockers ?? [];
+  // The cash limit only matters when paying cash.
+  const blockers = (est?.blockers ?? []).filter((b) => method === "cod" || b !== "cod_limit_exceeded");
   const lineIssues = cart.lines.some((l) => l.issues.length > 0);
 
   function resetConfirmation() {
@@ -277,7 +299,7 @@ export function CheckoutForm({
   }
 
   async function placeOrder() {
-    if (!shown || !addressId) return;
+    if (!shown || !addressId || !method) return;
     setError(null);
     setPlacing(true);
     try {
@@ -285,7 +307,7 @@ export function CheckoutForm({
         addressId,
         deliveryType,
         slotId: deliveryType === "scheduled" ? slotId : null,
-        paymentMethod: "cod",
+        paymentMethod: method,
         customerNote: note.trim() || null,
         couponCode: coupon?.code ?? null,
         expectedTotalPaisa: shown.grandTotalPaisa,
@@ -293,6 +315,20 @@ export function CheckoutForm({
       });
       const fresh = await api<{ cart: typeof cart }>("GET", "/api/v1/cart").catch(() => null);
       if (fresh) replace(fresh.cart);
+      if (method === "paystation") {
+        // The order waits for payment; PayStation's page takes it from here.
+        const pay = await api<{ paymentUrl: string }>(
+          "POST",
+          `/api/v1/me/orders/${r.order.id}/pay`,
+          {},
+        ).catch(() => null);
+        if (pay) {
+          window.location.assign(pay.paymentUrl);
+          return;
+        }
+        router.push(`/account/orders/${r.order.id}?payment=start_failed`);
+        return;
+      }
       router.push(`/account/orders/${r.order.id}?placed=1`);
     } catch (err) {
       const e2 = err as ApiError;
@@ -318,6 +354,7 @@ export function CheckoutForm({
     !needsSlot &&
     blockers.length === 0 &&
     !lineIssues &&
+    !!method &&
     cart.itemCount > 0;
 
   return (
@@ -528,13 +565,50 @@ export function CheckoutForm({
         </Section>
 
         <Section n={3} title="Payment" icon={<Banknote aria-hidden />}>
-          <Choice name="payment" checked onChange={() => {}}>
-            <span className="block text-body font-medium">Cash on delivery</span>
-            <span className="block text-body-sm text-ink-600">
-              Pay the rider when your order arrives. If an item is missing or weighs less, you pay less.
-            </span>
-          </Choice>
-          <p className="mt-3 text-body-sm text-ink-600">Online payment with bKash will be added soon.</p>
+          {paymentMethods.length === 0 ? (
+            <p role="alert" className="text-body-sm text-danger-600">
+              No payment method is available right now. Please try again later.
+            </p>
+          ) : (
+            <div className="space-y-2" role="radiogroup" aria-label="Payment method">
+              {paymentMethods.includes("cod") ? (
+                <Choice
+                  name="payment"
+                  checked={method === "cod"}
+                  onChange={() => {
+                    setMethod("cod");
+                    resetConfirmation();
+                  }}
+                >
+                  <span className="flex items-center gap-2 text-body font-medium">
+                    <Banknote className="size-4 text-green-700" aria-hidden /> Cash on delivery
+                  </span>
+                  <span className="block text-body-sm text-ink-600">
+                    Pay the rider when your order arrives. If an item is missing or weighs less, you pay less.
+                  </span>
+                </Choice>
+              ) : null}
+              {paymentMethods.includes("paystation") ? (
+                <Choice
+                  name="payment"
+                  checked={method === "paystation"}
+                  onChange={() => {
+                    setMethod("paystation");
+                    resetConfirmation();
+                  }}
+                >
+                  <span className="flex items-center gap-2 text-body font-medium">
+                    <Smartphone className="size-4 text-green-700" aria-hidden /> Pay online
+                  </span>
+                  <span className="block text-body-sm text-ink-600">
+                    Mobile banking or card, on PayStation&apos;s secure payment page. If an item is missing or
+                    weighs less, we refund the difference.
+                    {onlineChargeToCustomer ? " PayStation shows its service charge before you pay." : ""}
+                  </span>
+                </Choice>
+              ) : null}
+            </div>
+          )}
         </Section>
 
         <Section n={4} title="Coupon and note" icon={<Tag aria-hidden />}>
@@ -620,7 +694,7 @@ export function CheckoutForm({
             {shown.vatPaisa > 0 ? <Row label="VAT" value={formatPaisa(shown.vatPaisa)} /> : null}
             {shown.roundingPaisa !== 0 ? (
               <Row
-                label="Cash rounding"
+                label={method === "cod" ? "Cash rounding" : "Rounding"}
                 value={`${shown.roundingPaisa < 0 ? "−" : ""}${formatPaisa(Math.abs(shown.roundingPaisa))}`}
               />
             ) : null}
@@ -653,7 +727,11 @@ export function CheckoutForm({
           disabled={!canPlace}
           onClick={placeOrder}
         >
-          {confirmed ? `Confirm and place order · ${formatPaisa(confirmed.grandTotalPaisa)}` : "Place order"}
+          {confirmed
+            ? `Confirm and ${method === "paystation" ? "pay" : "place order"} · ${formatPaisa(confirmed.grandTotalPaisa)}`
+            : method === "paystation"
+              ? "Place order and pay"
+              : "Place order"}
         </Button>
         {!addressId || adding ? (
           <p className="mt-2 text-caption text-ink-600">Save a delivery address to continue.</p>

@@ -207,6 +207,7 @@ async function codeFor(orderId: string, n = 0) {
     .from(notifications)
     .where(
       and(
+        eq(notifications.channel, "in_app"),
         eq(notifications.templateKey, "delivery_code"),
         sql`${notifications.payload}->>'orderId' = ${orderId}`,
       ),

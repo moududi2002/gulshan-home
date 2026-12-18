@@ -18,6 +18,7 @@ import {
 } from "../../db/schema";
 import { serverEnv } from "../../env";
 import { uuidv7 } from "../../lib/uuid";
+import { queueSms } from "../../notify/sms";
 import type { RequestMeta } from "../../http/context";
 import { AppError } from "../../http/errors";
 import { recordRiderEarning } from "../finance/finance.service";
@@ -142,7 +143,7 @@ export async function assignRider(
         deliveryOtpHash: otpHash(assignmentId, code),
       })
       .returning();
-    // The code reaches only the customer (in-app now, SMS once a provider is chosen).
+    // The code reaches only the customer: in-app, and by SMS to the account's phone.
     await tx.insert(notifications).values({
       userId: order.userId,
       channel: "in_app",
@@ -152,6 +153,15 @@ export async function assignRider(
       sentAt: now,
       dedupeKey: `delivery_code:${a.id}`,
     });
+    const [customer] = await tx.select({ phone: users.phone }).from(users).where(eq(users.id, order.userId));
+    if (customer)
+      await queueSms(tx, {
+        userId: order.userId,
+        recipient: customer.phone,
+        templateKey: "delivery_code",
+        payload: { orderId: order.id, orderNo: order.orderNo, code },
+        dedupeKey: `sms:delivery_code:${a.id}`,
+      });
     if (!reattempt)
       await transitionOrder(
         tx,

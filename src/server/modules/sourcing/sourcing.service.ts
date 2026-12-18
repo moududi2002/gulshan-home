@@ -280,8 +280,10 @@ export async function pickLine(
         const ordered = item.unitPricePaisa * item.quantity;
         const est = item.estimatedWeightG ?? finalWeightG;
         // Charged by actual weight, but never more than the tolerance above the ordered amount.
+        // Prepaid orders never go above what was paid (owner, 2026-12-18): no tolerance upward.
         const byWeight = Math.round((ordered * finalWeightG) / est);
-        const cap = Math.round(ordered * (1 + weightTolerancePct / 100));
+        const tolerance = order.paymentMethod === "cod" ? weightTolerancePct : 0;
+        const cap = Math.round(ordered * (1 + tolerance / 100));
         lineTotalPaisa = Math.min(byWeight, cap);
       }
       if (item.storeOfferId) {

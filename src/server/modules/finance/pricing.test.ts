@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildPricingSnapshot,
   computeOrderPricing,
+  roundsToTaka,
   repriceAfterFulfilment,
   type ZonePricing,
 } from "./pricing";
@@ -179,5 +180,31 @@ describe("re-pricing after fulfilment", () => {
     expect(r.deliveryFeePaisa).toBe(6_000);
     expect(r.roundingPaisa).toBe(-40); // ৳580.40 → ৳580
     expect(r.grandTotalPaisa).toBe(58_000);
+  });
+});
+
+describe("online payment rounding (PayStation takes whole taka)", () => {
+  it("rounds PayStation totals to whole taka even when cash rounding is off", () => {
+    const r = computeOrderPricing(RULE, {
+      itemsSubtotalPaisa: 14_050,
+      discountPaisa: 0,
+      paymentMethod: "paystation",
+      codRoundToTaka: false,
+    });
+    expect(r.grandTotalPaisa % 100).toBe(0);
+    expect(r.grandTotalPaisa - r.roundingPaisa).toBe(14_050 + r.deliveryFeePaisa + r.smallOrderFeePaisa);
+    expect(roundsToTaka("paystation", false)).toBe(true);
+    expect(roundsToTaka("cod", false)).toBe(false);
+    expect(roundsToTaka("bkash", true)).toBe(false);
+  });
+
+  it("never applies the cash limit to online payment", () => {
+    const r = computeOrderPricing(RULE, {
+      itemsSubtotalPaisa: 900_000,
+      discountPaisa: 0,
+      paymentMethod: "paystation",
+      codRoundToTaka: true,
+    });
+    expect(r.blockers).not.toContain("cod_limit_exceeded");
   });
 });

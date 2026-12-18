@@ -13,14 +13,16 @@ import { transitionOrder } from "../orders/transition.service";
  * request (refund:create, zone) → approval above the policy threshold (refund:approve,
  * a different person) → money returned → recorded as succeeded.
  *
- * Only COD refunds can be recorded by hand (cash or a manual transfer, with a reference).
- * Gateway refunds (bKash, Nagad, SSLCommerz) must go through the gateway's refund API,
- * which arrives with the Phase 6 integrations; until then they wait as approved.
+ * Refunds recorded by hand, with a reference: COD (cash or a manual transfer) and PayStation,
+ * whose API has no refund call: the money is sent back from the PayStation merchant panel
+ * and its reference recorded here (ADR 0020). Other gateways have no integration and wait.
  */
 
 export type StaffActor = { principal: Principal; meta?: RequestMeta };
 const asFinanceActor = (p: Principal) => ({ userId: p.userId, role: p.roles.join(",") });
 const CAPTURED = ["succeeded", "partially_refunded"] as const;
+/** Providers whose refunds are paid outside the app and recorded by reference. */
+const MANUAL_REFUND_PROVIDERS = new Set(["cod", "paystation"]);
 /** Order statuses that move to refund_pending once a refund is opened. */
 const ENDED = ["cancelled", "returned"] as const;
 
@@ -133,7 +135,7 @@ export async function rejectOrderRefund(db: Database, actor: StaffActor, refundI
   });
 }
 
-/** Records a COD refund as paid back (cash or manual transfer), with its reference. */
+/** Records a refund as paid back (cash, manual transfer or PayStation panel), with its reference. */
 export async function completeOrderRefund(
   db: Database,
   actor: StaffActor,
@@ -143,7 +145,7 @@ export async function completeOrderRefund(
 ) {
   const head = await refundWithOrder(db, refundId);
   authorize(actor.principal, "refund:create", { zoneId: head.zoneId });
-  if (head.provider !== "cod") {
+  if (!MANUAL_REFUND_PROVIDERS.has(head.provider)) {
     throw new AppError(
       "service_unavailable",
       "Gateway refunds are sent through the payment gateway, which is not connected yet.",

@@ -68,6 +68,18 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     .reduce((s, r) => s + r.amountPaisa, 0);
   const canApprove = can(principal, "refund:approve");
   const status = o.status as OrderStatusName;
+  // Prepaid: what was received minus what is already refunded, also after a payment timeout
+  // (money that arrived late) and after delivery when the final total came out lower.
+  const prepaid = o.paidOnlinePaisa > 0;
+  const refundable = prepaid
+    ? ["delivered", "cancelled", "returned", "refund_pending", "payment_failed"].includes(status)
+      ? o.paidOnlinePaisa - refunded
+      : 0
+    : ["delivered", "cancelled", "returned", "refund_pending"].includes(status)
+      ? o.grandTotalPaisa - refunded
+      : 0;
+  const overpaidPaisa =
+    prepaid && status === "delivered" ? o.paidOnlinePaisa - o.grandTotalPaisa - refunded : 0;
 
   return (
     <>
@@ -261,6 +273,25 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                 <dd className="tabular-nums">{formatPaisa(o.grandTotalPaisa)}</dd>
               </div>
             </dl>
+            {o.payments
+              .filter((p) => p.provider !== "cod")
+              .map((p) => (
+                <p key={p.id} className="mt-3 text-body-sm text-ink-600">
+                  Online payment: {p.status}
+                  {p.trxId ? ` · trx ${p.trxId}` : ""} · {formatPaisa(p.amountPaisa)}
+                  {p.failureReason ? ` · ${p.failureReason}` : ""}
+                </p>
+              ))}
+            {overpaidPaisa > 0 ? (
+              <p role="status" className="mt-2 text-body-sm font-medium text-danger-600">
+                Paid {formatPaisa(overpaidPaisa)} more than the final total: refund the difference.
+              </p>
+            ) : null}
+            {prepaid && status === "payment_failed" ? (
+              <p role="status" className="mt-2 text-body-sm font-medium text-danger-600">
+                Money arrived after this order closed: refund it in full.
+              </p>
+            ) : null}
           </Card>
 
           {o.can.createRefund ? (
@@ -284,11 +315,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                   ))}
                 </ul>
               ) : null}
-              {["delivered", "cancelled", "returned", "refund_pending"].includes(status) &&
-              o.grandTotalPaisa - refunded > 0 ? (
-                <RefundForm orderId={o.id} maxPaisa={o.grandTotalPaisa - refunded} />
+              {refundable > 0 ? (
+                <RefundForm orderId={o.id} maxPaisa={refundable} />
               ) : (
-                <p className="text-body-sm text-ink-600">Refunds open after delivery or cancellation.</p>
+                <p className="text-body-sm text-ink-600">
+                  Refunds open after delivery or cancellation, up to what was paid.
+                </p>
               )}
             </Card>
           ) : null}

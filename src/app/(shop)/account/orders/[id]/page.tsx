@@ -1,11 +1,11 @@
-import { CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { Container } from "@/components/shop/container";
-import { CancelOrderButton, SubstitutionDecision } from "@/components/shop/order-actions";
+import { CancelOrderButton, PayNowButton, SubstitutionDecision } from "@/components/shop/order-actions";
 import {
   customerCanCancel,
   type OrderStatusName,
@@ -49,7 +49,10 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 
 async function OrderContent({ params, searchParams }: PageProps<"/account/orders/[id]">) {
   const { id } = await params;
-  const justPlaced = param((await searchParams).placed) === "1";
+  const sp = await searchParams;
+  const justPlaced = param(sp.placed) === "1";
+  // Set by our own return URL after asking PayStation; only decides which note to show.
+  const paymentNote = param(sp.payment);
   const { db, userId } = await getShopContext();
   if (!userId) redirect(`/login?next=/account/orders/${encodeURIComponent(id)}`);
   if (!z.uuid().safeParse(id).success) notFound();
@@ -81,7 +84,54 @@ async function OrderContent({ params, searchParams }: PageProps<"/account/orders
         / {order.orderNo}
       </p>
 
-      {justPlaced ? (
+      {status === "pending_payment" && order.paymentMethod === "paystation" ? (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-start gap-3 rounded-lg border border-saffron-500 bg-saffron-100 p-4"
+        >
+          {paymentNote === "failed" || paymentNote === "start_failed" ? (
+            <AlertCircle className="mt-0.5 size-5 text-danger-600" aria-hidden />
+          ) : (
+            <Clock className="mt-0.5 size-5 text-ink-900" aria-hidden />
+          )}
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="text-body font-medium">
+              {paymentNote === "failed"
+                ? "The payment did not go through."
+                : paymentNote === "start_failed"
+                  ? "We could not open the payment page."
+                  : paymentNote === "pending"
+                    ? "We are still waiting for the payment to be confirmed."
+                    : "Your order is waiting for payment."}
+            </p>
+            <p className="text-body-sm text-ink-600">
+              Pay {formatPaisa(order.grandTotalPaisa)} to place it. Unpaid orders are released after a short
+              while. If you have already paid, this page updates once PayStation confirms it.
+            </p>
+          </div>
+          <PayNowButton
+            orderId={order.id}
+            label={paymentNote === "failed" || paymentNote === "start_failed" ? "Try again" : "Pay now"}
+          />
+        </div>
+      ) : null}
+
+      {paymentNote === "paid" && status !== "pending_payment" ? (
+        <div
+          role="status"
+          className="mt-4 flex items-start gap-3 rounded-lg border border-green-300 bg-green-50 p-4"
+        >
+          <CheckCircle2 className="mt-0.5 size-5 text-green-700" aria-hidden />
+          <div>
+            <p className="text-body font-medium">Payment received. Your order is placed.</p>
+            <p className="text-body-sm text-ink-600">
+              If an item is missing or weighs less, we refund the difference to you.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {justPlaced && status !== "pending_payment" ? (
         <div
           role="status"
           className="mt-4 flex items-start gap-3 rounded-lg border border-green-300 bg-green-50 p-4"
@@ -264,7 +314,11 @@ async function OrderContent({ params, searchParams }: PageProps<"/account/orders
               </div>
             </dl>
             <p className="mt-3 text-body-sm text-ink-600">
-              {order.paymentMethod === "cod" ? "Cash on delivery" : order.paymentMethod}
+              {order.paymentMethod === "cod"
+                ? "Cash on delivery"
+                : order.paymentMethod === "paystation"
+                  ? "Online payment (PayStation)"
+                  : order.paymentMethod}
             </p>
           </section>
 
