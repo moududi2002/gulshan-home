@@ -8,7 +8,7 @@ Hyperlocal groceries and daily essentials delivery for Gulshan 1, Gulshan 2 and 
 
 ## Stack
 
-Next.js (App Router) · TypeScript · Tailwind CSS v4 · Lucide · Vitest · PostgreSQL 16 + Drizzle ORM · Zod · (coming next) Playwright.
+Next.js (App Router) · TypeScript · Tailwind CSS v4 · Lucide · Motion · Vitest · Playwright · PostgreSQL 16 + Drizzle ORM · Zod.
 
 ## Getting started
 
@@ -28,18 +28,23 @@ Design tokens and base components can be reviewed at `/styleguide` (not indexed)
 
 ## Scripts
 
-| Command            | What it does                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------------- |
-| `pnpm dev`         | Start the development server                                                                  |
-| `pnpm build`       | Production build                                                                              |
-| `pnpm lint`        | ESLint                                                                                        |
-| `pnpm typecheck`   | TypeScript check                                                                              |
-| `pnpm test`        | Unit tests (Vitest)                                                                           |
-| `pnpm format`      | Format with Prettier                                                                          |
-| `pnpm db:generate` | New migration from schema changes                                                             |
-| `pnpm db:migrate`  | Apply migrations                                                                              |
-| `pnpm db:seed`     | Insert reference data (idempotent)                                                            |
-| `pnpm test:db`     | Database integration tests (needs `TEST_DATABASE_URL`, a database whose name contains `test`) |
+| Command            | What it does                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`         | Start the development server                                                                                             |
+| `pnpm build`       | Production build                                                                                                         |
+| `pnpm lint`        | ESLint                                                                                                                   |
+| `pnpm typecheck`   | TypeScript check                                                                                                         |
+| `pnpm test`        | Unit tests (Vitest)                                                                                                      |
+| `pnpm format`      | Format with Prettier                                                                                                     |
+| `pnpm db:generate` | New migration from schema changes                                                                                        |
+| `pnpm db:migrate`  | Apply migrations                                                                                                         |
+| `pnpm db:seed`     | Insert reference data (idempotent)                                                                                       |
+| `pnpm test:db`     | Database integration tests (needs `TEST_DATABASE_URL`, a database whose name contains `test`)                            |
+| `pnpm e2e`         | Browser journeys with Playwright (needs `E2E_DATABASE_URL`, a database whose name contains `e2e` or `test`; it is reset) |
+
+### End-to-end tests
+
+`pnpm e2e` resets the e2e database (migrations, reference data, demo catalogue and staff), starts `next dev` on port 3200 and runs the journeys in `e2e/`: sign-in, shopping, a full Cash on Delivery order through ops, store and rider, security checks, accessibility (axe) and layout at 360 to 1440 px. Put `E2E_DATABASE_URL` in `.env.e2e.local`. Browsers: `pnpm exec playwright install chromium` once. Results and traces go to `e2e/.output/`.
 
 ## Rules that matter
 
