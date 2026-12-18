@@ -50,7 +50,7 @@ export function WishlistButton({
     setSaved(next);
     try {
       await api(next ? "PUT" : "DELETE", `/api/v1/me/wishlist/${productId}`);
-      if (variant === "remove") router.refresh();
+      router.refresh();
     } catch (err) {
       setSaved(!next);
       setError((err as ApiError).message);

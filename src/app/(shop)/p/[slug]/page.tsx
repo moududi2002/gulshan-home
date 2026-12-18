@@ -8,6 +8,7 @@ import { connection } from "next/server";
 import { Package } from "lucide-react";
 import { Container } from "@/components/shop/container";
 import { ProductBuyBox } from "@/components/shop/product-buy-box";
+import { ProductReviews } from "@/components/shop/product-reviews";
 import { WishlistButton } from "@/components/shop/wishlist-button";
 import { getDb } from "@/server/db/client";
 import { isAppError } from "@/server/http/errors";
@@ -120,6 +121,7 @@ async function ProductPageContent({ params }: PageProps<"/p/[slug]">) {
           </p>
         </div>
       </div>
+      <ProductReviews db={db} productId={p.id} slug={p.slug} userId={userId} />
     </Container>
   );
 }

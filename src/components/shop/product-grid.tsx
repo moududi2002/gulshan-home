@@ -5,6 +5,7 @@ import { ProductCard } from "@/components/product/product-card";
 import { cn } from "@/lib/utils";
 import { useCart } from "./cart-context";
 import { WishlistButton } from "./wishlist-button";
+import { CardHeart } from "./wishlist-context";
 
 /** What a card needs from the public catalog (no stock counts, availability is yes/no). */
 export type GridProduct = {
@@ -44,6 +45,11 @@ function Tile({ product, removable }: { product: GridProduct; removable?: boolea
         imageUrl: product.image?.url,
         stock: available ? v.maxPerOrder : 0,
       }}
+      corner={
+        product.id && !removable ? (
+          <CardHeart productId={product.id} productName={product.nameEn} />
+        ) : undefined
+      }
       action={
         <>
           <AddToCartButton

@@ -68,6 +68,8 @@ export const PERMISSIONS = {
   "address:write": { description: "Manage own addresses", grants: { customer: "own" } },
   "wishlist:write": { description: "Manage own wishlist", grants: { customer: "own" } },
   "support:request": { description: "Open and reply to own support tickets", grants: { customer: "own" } },
+  "review:write": { description: "Review products from own delivered orders", grants: { customer: "own" } },
+  "profile:write": { description: "Change own name", grants: { customer: "own" } },
   "order:create": { description: "Place orders", grants: { customer: "own" } },
   "order:read": {
     description: "View orders",
@@ -135,6 +137,10 @@ export const PERMISSIONS = {
       admin: "all",
       super_admin: "all",
     },
+  },
+  "review:moderate": {
+    description: "Publish or hide product reviews",
+    grants: { admin: "all", super_admin: "all" },
   },
   "support:manage": {
     description: "Handle support tickets",

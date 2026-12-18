@@ -121,5 +121,31 @@ test("rider delivers: a wrong code is refused, the customer's code completes it"
   for (const step of ["Order placed", "Confirmed", "Packed", "Rider assigned", "On the way", "Delivered"]) {
     await expect(history.getByText(step, { exact: true }).first()).toBeVisible();
   }
+});
+
+test("customer reviews a delivered product; it shows after an admin publishes it", async ({ browser }) => {
+  await customer.goto("/p/demo-salt");
+  const star = (n: string) => customer.locator("label").filter({ hasText: n });
+  await star("2 stars").click();
+  await star("4 stars").click();
+  await expect(customer.getByRole("radio", { name: "4 stars" })).toBeChecked();
+  await customer.getByLabel("Title (optional)").fill("Clean and dry");
+  const sent = customer.waitForResponse((r) => r.url().includes("/api/v1/me/reviews/"));
+  await customer.getByRole("button", { name: "Send review" }).click();
+  expect((await sent).status()).toBe(200);
+  await expect(customer.getByText("waiting to be checked")).toBeVisible();
+
+  const { page, context, errors } = await staffPage(browser, "admin", DEMO_STAFF.admin);
+  await page.goto("/admin/reviews");
+  const item = visible(page, "li").filter({ hasText: "Clean and dry" });
+  const done = page.waitForResponse((r) => r.url().includes("/api/v1/admin/reviews/"));
+  await item.getByRole("button", { name: "Publish" }).click();
+  expect((await done).status()).toBe(200);
+  expectNoErrors(errors);
+  await context.close();
+
+  await customer.goto("/p/demo-salt");
+  await expect(customer.getByText("4.0 · 1 review")).toBeVisible();
+  await expect(customer.getByText("Clean and dry")).toBeVisible();
   await customer.context().close();
 });
