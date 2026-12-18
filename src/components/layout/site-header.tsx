@@ -14,13 +14,11 @@ export type SiteHeaderProps = {
 
 function Wordmark() {
   return (
-    <Link
-      href="/"
-      className="flex shrink-0 items-baseline gap-1.5 rounded-sm"
-      aria-label="Gulshan Home, home"
-    >
-      <span className="font-display text-h3 font-semibold text-green-800 md:text-h2">Gulshan</span>
+    <Link href="/" className="flex shrink-0 items-baseline gap-1.5 rounded-sm">
+      {/* Visible words stay in the accessible name (WCAG 2.5.3): "Gulshan Home, home page". */}
+      <span className="font-display text-h3 font-semibold text-green-800 md:text-h2">Gulshan</span>{" "}
       <span className="font-display text-h3 font-medium text-saffron-700 italic md:text-h2">Home</span>
+      <span className="sr-only">, home page</span>
     </Link>
   );
 }
@@ -62,7 +60,7 @@ function SearchForm({ query }: { query?: string }) {
         placeholder="Search groceries and essentials"
         autoComplete="off"
         enterKeyHint="search"
-        className="h-11 w-full rounded-md border border-stone-200 bg-stone-100 pr-4 pl-11 text-body text-ink-900 transition-colors duration-120 outline-none placeholder:text-ink-600 hover:border-stone-400 focus:border-green-600 focus:bg-white"
+        className="h-11 w-full rounded-md border border-stone-200 bg-stone-100 pr-4 pl-11 text-body text-ink-900 transition-colors duration-120 outline-none placeholder:text-ink-600 hover:border-stone-400 focus:border-green-600 focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-green-600 focus:outline-solid"
       />
     </form>
   );

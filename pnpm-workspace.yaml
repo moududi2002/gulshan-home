@@ -1,3 +1,6 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+overrides:
+  # Dev-only advisory GHSA-67mh-4wv8-2f99 (esbuild dev server); drizzle-kit pulls an old copy.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
