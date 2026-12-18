@@ -1,0 +1,1 @@
+ALTER TABLE "coupons" ADD COLUMN "show_on_offers" boolean DEFAULT false NOT NULL;

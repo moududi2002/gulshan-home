@@ -316,6 +316,12 @@ async function OrderContent({ params, searchParams }: PageProps<"/account/orders
           </section>
 
           {customerCanCancel(status) ? <CancelOrderButton orderId={order.id} /> : null}
+          <Link
+            href={`/contact?order=${order.id}`}
+            className="inline-flex min-h-11 items-center text-body-sm font-medium text-green-700 underline underline-offset-4"
+          >
+            Get help with this order
+          </Link>
         </aside>
       </div>
     </Container>

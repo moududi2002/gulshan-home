@@ -43,6 +43,8 @@ const TEMPLATES: Record<string, (p: Payload) => string> = {
   order_cancelled: (p) => `Gulshan Home: order ${p.orderNo} has been cancelled.`,
   refund_succeeded: (p) =>
     `Gulshan Home: a refund of ${tk(p.amountPaisa)} for order ${p.orderNo} is complete.`,
+  support_reply: (p) =>
+    `Gulshan Home: we replied to your support request ${p.ticketNo}. Please open My account > Support on our website.`,
 };
 
 export function renderSms(templateKey: string, payload: Payload): string | null {

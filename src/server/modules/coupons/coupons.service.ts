@@ -153,6 +153,7 @@ export async function createCoupon(db: Database, actor: AdminActor, input: Creat
           usageLimitTotal: input.usageLimitTotal ?? null,
           usageLimitPerUser: input.usageLimitPerUser ?? 1,
           firstOrderOnly: input.firstOrderOnly ?? false,
+          showOnOffers: input.showOnOffers ?? false,
           startsAt: input.startsAt,
           endsAt: input.endsAt,
           createdBy: actor.principal.userId,
@@ -174,7 +175,13 @@ export async function updateCoupon(
   db: Database,
   actor: AdminActor,
   id: string,
-  input: { description?: string | null; endsAt?: Date; isActive?: boolean; usageLimitTotal?: number | null },
+  input: {
+    description?: string | null;
+    endsAt?: Date;
+    isActive?: boolean;
+    showOnOffers?: boolean;
+    usageLimitTotal?: number | null;
+  },
 ) {
   requirePermission(actor.principal, "promotion:write");
   return db.transaction(async (tx) => {

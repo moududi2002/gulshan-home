@@ -66,6 +66,8 @@ export const PERMISSIONS = {
   },
   "cart:write": { description: "Manage own cart", grants: { customer: "own" } },
   "address:write": { description: "Manage own addresses", grants: { customer: "own" } },
+  "wishlist:write": { description: "Manage own wishlist", grants: { customer: "own" } },
+  "support:request": { description: "Open and reply to own support tickets", grants: { customer: "own" } },
   "order:create": { description: "Place orders", grants: { customer: "own" } },
   "order:read": {
     description: "View orders",

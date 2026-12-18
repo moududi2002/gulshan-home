@@ -17,6 +17,10 @@ const PAGES = [
   "/cart",
   "/login",
   "/delivery-area",
+  "/offers",
+  "/contact",
+  "/faq",
+  "/privacy",
 ];
 
 for (const vp of WIDTHS) {
@@ -59,7 +63,14 @@ for (const vp of WIDTHS) {
               const r = el.getBoundingClientRect();
               // A card link stretched over the whole card with ::after is as big as the card.
               const stretched = getComputedStyle(el, "::after").position === "absolute";
-              return r.width > 0 && r.height > 0 && !stretched && (r.height < 24 || r.width < 24);
+              // WCAG 2.5.8 "inline" exception: a link inside a sentence is sized by its line of text.
+              const inSentence =
+                el.tagName === "A" &&
+                getComputedStyle(el).display === "inline" &&
+                (el.parentElement?.textContent?.trim().length ?? 0) > (el.textContent?.trim().length ?? 0);
+              return (
+                r.width > 0 && r.height > 0 && !stretched && !inSentence && (r.height < 24 || r.width < 24)
+              );
             })
             .map((el) => (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 30)),
         );

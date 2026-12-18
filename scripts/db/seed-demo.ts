@@ -33,6 +33,7 @@ const DEMO_STAFF = [
   { phone: "+8801700000003", name: "Demo Rider", role: "rider" },
   { phone: "+8801700000004", name: "Demo Admin", role: "admin" },
   { phone: "+8801700000005", name: "Demo Ops Manager", role: "ops_manager" },
+  { phone: "+8801700000006", name: "Demo Support", role: "support" },
 ] as const;
 
 type Item = [

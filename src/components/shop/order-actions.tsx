@@ -225,3 +225,50 @@ export function EmailForm({ current }: { current: string | null }) {
     </form>
   );
 }
+
+/** Remove a saved address after a confirm step. Past orders keep their own copy. */
+export function RemoveAddressButton({ addressId, label }: { addressId: string; label: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("DELETE", `/api/v1/me/addresses/${addressId}`);
+      router.refresh();
+    } catch (err) {
+      setError((err as ApiError).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {confirming ? (
+        <>
+          <span className="text-body-sm">Remove this address?</span>
+          <Button variant="danger" size="sm" loading={busy} onClick={remove}>
+            Remove
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+            Keep
+          </Button>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="inline-flex min-h-11 items-center text-body-sm font-medium text-ink-600 underline underline-offset-4 hover:text-danger-600"
+        >
+          Remove<span className="sr-only"> address {label}</span>
+        </button>
+      )}
+      <span aria-live="polite" className="text-body-sm text-danger-600 empty:hidden">
+        {error}
+      </span>
+    </span>
+  );
+}

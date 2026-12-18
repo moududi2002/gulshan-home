@@ -12,6 +12,8 @@ const terms = {
   usageLimitTotal: z.number().int().min(1).max(1_000_000).nullable().optional(),
   usageLimitPerUser: z.number().int().min(1).max(100).optional(),
   firstOrderOnly: z.boolean().optional(),
+  /** List the code on the public Offers page. */
+  showOnOffers: z.boolean().optional(),
   startsAt: z.coerce.date(),
   endsAt: z.coerce.date(),
   /** Zone codes; empty or missing = every zone. */
@@ -46,6 +48,7 @@ export const updateCouponInput = z
     description: z.string().trim().max(300).nullable(),
     endsAt: z.coerce.date(),
     isActive: z.boolean(),
+    showOnOffers: z.boolean(),
     usageLimitTotal: z.number().int().min(1).max(1_000_000).nullable(),
   })
   .partial();

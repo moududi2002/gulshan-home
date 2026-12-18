@@ -241,6 +241,52 @@ function summarize(
   };
 }
 
+type ProductRow = Parameters<typeof summarize>[0];
+
+/** Rows → summaries with variants (and zone availability) and the first image. */
+async function hydrate(db: Database, rows: ProductRow[], zoneId: string | null): Promise<ProductSummary[]> {
+  const ids = rows.map((r) => r.id);
+  const [variants, images] = await Promise.all([
+    variantsFor(db, ids, zoneId),
+    ids.length
+      ? db
+          .selectDistinctOn([productImages.productId], {
+            productId: productImages.productId,
+            url: productImages.url,
+            altEn: productImages.altEn,
+            sourceCredit: productImages.sourceCredit,
+          })
+          .from(productImages)
+          .where(inArray(productImages.productId, ids))
+          .orderBy(productImages.productId, asc(productImages.sortOrder), asc(productImages.id))
+      : Promise.resolve([]),
+  ]);
+  const imageBy = new Map(images.map(({ productId, ...img }) => [productId, img]));
+
+  return rows
+    .filter((r) => variants.has(r.id))
+    .map((r) => ({ ...summarize(r, variants.get(r.id)!), image: imageBy.get(r.id) ?? null }));
+}
+
+/** Visible products by id, in the order given (hidden or removed ones are left out). */
+export async function productsByIds(
+  db: Database,
+  ids: string[],
+  zoneCode?: string,
+): Promise<ProductSummary[]> {
+  if (ids.length === 0) return [];
+  const zoneId = zoneCode ? await zoneIdFor(db, zoneCode) : null;
+  const rows = await db
+    .select(productColumns)
+    .from(products)
+    .innerJoin(categories, eq(categories.id, products.categoryId))
+    .leftJoin(brands, eq(brands.id, products.brandId))
+    .where(and(inArray(products.id, ids), visibleProduct()));
+  const order = new Map(ids.map((id, i) => [id, i]));
+  rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  return hydrate(db, rows, zoneId);
+}
+
 export type ProductPage = { items: ProductSummary[]; page: number; limit: number; total: number };
 
 /** Paged product list, filtered by category (incl. sub-categories) and/or search text. */
@@ -279,27 +325,7 @@ export async function listProducts(db: Database, q: ProductListQuery): Promise<P
       .where(filter),
   ]);
 
-  const ids = rows.map((r) => r.id);
-  const [variants, images] = await Promise.all([
-    variantsFor(db, ids, zoneId),
-    ids.length
-      ? db
-          .selectDistinctOn([productImages.productId], {
-            productId: productImages.productId,
-            url: productImages.url,
-            altEn: productImages.altEn,
-            sourceCredit: productImages.sourceCredit,
-          })
-          .from(productImages)
-          .where(inArray(productImages.productId, ids))
-          .orderBy(productImages.productId, asc(productImages.sortOrder), asc(productImages.id))
-      : Promise.resolve([]),
-  ]);
-  const imageBy = new Map(images.map(({ productId, ...img }) => [productId, img]));
-
-  const items = rows
-    .filter((r) => variants.has(r.id))
-    .map((r) => ({ ...summarize(r, variants.get(r.id)!), image: imageBy.get(r.id) ?? null }));
+  const items = await hydrate(db, rows, zoneId);
   return { items, page: q.page, limit: q.limit, total };
 }
 

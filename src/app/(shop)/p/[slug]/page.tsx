@@ -8,9 +8,11 @@ import { connection } from "next/server";
 import { Package } from "lucide-react";
 import { Container } from "@/components/shop/container";
 import { ProductBuyBox } from "@/components/shop/product-buy-box";
+import { WishlistButton } from "@/components/shop/wishlist-button";
 import { getDb } from "@/server/db/client";
 import { isAppError } from "@/server/http/errors";
 import { getProductBySlug } from "@/server/modules/catalog/catalog.query";
+import { isInWishlist } from "@/server/modules/wishlist/wishlist.service";
 import { getShopContext } from "@/server/web/shop-context";
 
 async function load(slug: string, zone?: string) {
@@ -30,8 +32,9 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
 
 async function ProductPageContent({ params }: PageProps<"/p/[slug]">) {
   const { slug } = await params;
-  const { zoneCode } = await getShopContext();
+  const { db, zoneCode, userId } = await getShopContext();
   const p = await load(slug, zoneCode ?? undefined);
+  const saved = userId ? await isInWishlist(db, userId, p.id) : false;
   const [main, ...rest] = p.images;
 
   return (
@@ -88,6 +91,15 @@ async function ProductPageContent({ params }: PageProps<"/p/[slug]">) {
           </p>
           <div className="mt-6">
             <ProductBuyBox product={{ ...p, image: main ?? null }} zoneChosen={!!zoneCode} />
+          </div>
+          <div className="mt-4">
+            <WishlistButton
+              productId={p.id}
+              productName={p.nameEn}
+              initialSaved={saved}
+              signedIn={!!userId}
+              returnTo={`/p/${p.slug}`}
+            />
           </div>
           {p.descriptionEn ? (
             <section aria-labelledby="about" className="mt-8 border-t border-stone-200 pt-6">

@@ -57,6 +57,13 @@
       "when": 1797554506334,
       "tag": "0007_paystation_method",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797577226351,
+      "tag": "0008_coupon_show_on_offers",
+      "breakpoints": true
     }
   ]
 }

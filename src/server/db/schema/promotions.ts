@@ -81,6 +81,8 @@ export const coupons = pgTable(
     usageLimitTotal: integer("usage_limit_total"),
     usageLimitPerUser: integer("usage_limit_per_user").notNull().default(1),
     firstOrderOnly: boolean("first_order_only").notNull().default(false),
+    /** Listed on the public Offers page. Off by default: a code can stay private (sent by SMS, etc.). */
+    showOnOffers: boolean("show_on_offers").notNull().default(false),
     startsAt: tz("starts_at").notNull(),
     endsAt: tz("ends_at").notNull(),
     isActive: boolean("is_active").notNull().default(true),

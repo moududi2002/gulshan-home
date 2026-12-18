@@ -14,5 +14,5 @@ export function proxy(req: NextRequest) {
 
 export const config = {
   // Panel pages only; sign-in pages and APIs are excluded.
-  matcher: ["/(ops|store|rider|admin)", "/(ops|store|rider|admin)/((?!login).*)"],
+  matcher: ["/(ops|store|rider|admin|support)", "/(ops|store|rider|admin|support)/((?!login).*)"],
 };
