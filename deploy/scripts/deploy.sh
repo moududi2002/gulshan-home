@@ -34,6 +34,13 @@ log "building"
   NEXT_TELEMETRY_DISABLED=1 pnpm build
 )
 
+if [[ -n "$GH_RUN_AS" ]]; then
+  # Built as root (the server's PM2 runs as root); the app runs as $GH_RUN_AS. It reads the
+  # release and writes only inside .next (page and image cache). node_modules stays root's:
+  # pnpm hard-links it to root's store, so changing its owner would change the store too.
+  chown -R "$GH_RUN_AS:$GH_RUN_AS" "$RELEASE/.next"
+fi
+
 log "backing up the database before migrating"
 "$SCRIPT_DIR/backup-db.sh" "pre-deploy-${COMMIT:0:7}"
 
@@ -48,7 +55,7 @@ ln -sfn "$RELEASE" "$GH_CURRENT.new" && mv -T "$GH_CURRENT.new" "$GH_CURRENT"
 log "switched current → $RELEASE"
 
 cd "$GH_CURRENT"
-pm2 startOrReload ecosystem.config.cjs --update-env
+pm2_apply
 
 if wait_healthy 90; then
   pm2 save >/dev/null
@@ -57,7 +64,7 @@ else
   log "new release is not healthy"
   if [[ -n "$PREVIOUS" && -d "$PREVIOUS" ]]; then
     ln -sfn "$PREVIOUS" "$GH_CURRENT.new" && mv -T "$GH_CURRENT.new" "$GH_CURRENT"
-    (cd "$GH_CURRENT" && pm2 startOrReload ecosystem.config.cjs --update-env)
+    pm2_apply
     die "rolled back to $PREVIOUS. Check: pm2 logs gh-web --lines 100"
   fi
   die "no previous release to go back to. Check: pm2 logs gh-web --lines 100"

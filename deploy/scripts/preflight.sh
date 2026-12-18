@@ -16,7 +16,7 @@ check_cmd() { command -v "$1" >/dev/null && ok "$1 ($($1 --version 2>&1 | head -
 
 echo "Tools"
 check_cmd node
-node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' || bad "node 22 or newer needed"
+node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' || bad "node 24 or newer needed"
 check_cmd pnpm
 check_cmd pm2
 check_cmd nginx

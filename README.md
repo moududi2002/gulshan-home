@@ -12,7 +12,7 @@ Next.js (App Router) · TypeScript · Tailwind CSS v4 · Lucide · Motion · Vit
 
 ## Getting started
 
-Requirements: Node.js 22+ and pnpm 10 (`corepack enable`).
+Requirements: Node.js 24+ and pnpm 10 (`corepack enable`).
 
 ```bash
 pnpm install
