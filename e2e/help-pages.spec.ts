@@ -78,6 +78,20 @@ test("wishlist: guests are asked to sign in; customers save and remove products"
   await expect(page.getByRole("link", { name })).toBeVisible();
   await page.getByRole("button", { name: `Remove ${name} from wishlist` }).click();
   await expect(page.getByText("Nothing saved yet")).toBeVisible();
+
+  // The heart on a product card saves too, and the account page changes the name.
+  await page.goto("/c/rice-lentils-essentials");
+  const heart = page.getByRole("button", { name: "Save Iodised salt to wishlist" });
+  const savedCard = page.waitForResponse((r) => r.url().includes("/api/v1/me/wishlist/"));
+  await heart.click();
+  expect((await savedCard).status()).toBe(200);
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/account/wishlist");
+  await expect(page.getByRole("link", { name: "Iodised salt" })).toBeVisible();
+  await page.goto("/account");
+  await page.getByLabel("Your name").fill("Nasrin Akter");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
   expectNoErrors(errors);
   await context.close();
 });

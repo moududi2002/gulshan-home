@@ -3,21 +3,28 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { CartProvider } from "@/components/shop/cart-context";
 import { CartError } from "@/components/shop/cart-error";
 import { ShopHeader } from "@/components/shop/shop-header";
+import { WishlistProvider } from "@/components/shop/wishlist-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getShopContext } from "@/server/web/shop-context";
 import { getSiteInfo } from "@/server/web/site-info";
+import { wishlistProductIds } from "@/server/modules/wishlist/wishlist.service";
 
 async function ShopFrame({ children }: { children: React.ReactNode }) {
-  const { db, cart } = await getShopContext();
-  const site = await getSiteInfo(db);
+  const { db, cart, userId } = await getShopContext();
+  const [site, saved] = await Promise.all([
+    getSiteInfo(db),
+    userId ? wishlistProductIds(db, userId) : Promise.resolve([] as string[]),
+  ]);
   return (
     <CartProvider initial={cart}>
-      <ShopHeader announcement={site.announcement} />
-      <main id="main" className="flex-1">
-        {children}
-      </main>
-      <SiteFooter areas={site.areas} hours={site.hoursLabel} />
-      <CartError />
+      <WishlistProvider signedIn={!!userId} initial={saved}>
+        <ShopHeader announcement={site.announcement} />
+        <main id="main" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter areas={site.areas} hours={site.hoursLabel} />
+        <CartError />
+      </WishlistProvider>
     </CartProvider>
   );
 }

@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
-import { Heart, LifeBuoy, Mail, MapPin, Package } from "lucide-react";
+import { Heart, LifeBuoy, Mail, MapPin, Package, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Container } from "@/components/shop/container";
-import { EmailForm, RemoveAddressButton, SignOutButton } from "@/components/shop/order-actions";
+import { EmailForm, NameForm, RemoveAddressButton, SignOutButton } from "@/components/shop/order-actions";
 import { PageSkeleton } from "@/components/shop/page-skeleton";
 import { users } from "@/server/db/schema";
 import { listAddresses } from "@/server/modules/zones/address.service";
@@ -18,7 +18,7 @@ async function AccountContent() {
   if (!userId) redirect("/login?next=/account");
   const [addresses, [me]] = await Promise.all([
     listAddresses(db, userId),
-    db.select({ email: users.email }).from(users).where(eq(users.id, userId)),
+    db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, userId)),
   ]);
   return (
     <Container className="py-8">
@@ -80,6 +80,15 @@ async function AccountContent() {
               ))}
             </ul>
           )}
+        </section>
+        <section
+          aria-labelledby="name"
+          className="rounded-lg border border-stone-200 bg-white p-5 md:col-span-2"
+        >
+          <h2 id="name" className="flex items-center gap-2 text-body font-medium">
+            <UserRound className="size-5 text-green-700" aria-hidden /> Name
+          </h2>
+          <NameForm current={me?.name ?? null} />
         </section>
         <section
           aria-labelledby="mail"

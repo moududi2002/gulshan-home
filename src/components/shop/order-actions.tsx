@@ -272,3 +272,51 @@ export function RemoveAddressButton({ addressId, label }: { addressId: string; l
     </span>
   );
 }
+
+/** The customer's name, shown to their rider and on their reviews (as "First L."). */
+export function NameForm({ current }: { current: string | null }) {
+  const router = useRouter();
+  const [name, setName] = useState(current ?? "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api("PATCH", "/api/v1/me/profile", { name: name.trim() || null });
+      setMsg({ ok: true, text: "Saved." });
+      router.refresh();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiError).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-2 space-y-2" noValidate>
+      <div className="flex items-end gap-2">
+        <Input
+          className="flex-1"
+          label="Your name"
+          autoComplete="name"
+          maxLength={60}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          hint="Reviews show your first name and initial only."
+        />
+        <Button type="submit" variant="secondary" loading={busy} disabled={name.trim() === (current ?? "")}>
+          Save
+        </Button>
+      </div>
+      <p
+        aria-live="polite"
+        className={`text-body-sm empty:hidden ${msg?.ok ? "text-success-600" : "text-danger-600"}`}
+      >
+        {msg?.text}
+      </p>
+    </form>
+  );
+}

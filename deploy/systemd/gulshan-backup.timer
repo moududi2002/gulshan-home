@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Gulshan Home database backup (03:30 Dhaka time, after closing)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Dhaka
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

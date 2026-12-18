@@ -26,10 +26,12 @@ export type ProductCardProps = {
   product: ProductCardData;
   /** The add-to-cart control, so the card stays a server component. */
   action?: ReactNode;
+  /** Small control over the photo's top-right corner (the wishlist heart). */
+  corner?: ReactNode;
   className?: string;
 };
 
-export function ProductCard({ product, action, className }: ProductCardProps) {
+export function ProductCard({ product, action, corner, className }: ProductCardProps) {
   const outOfStock = product.stock <= 0;
   const lowStock = !outOfStock && product.stock <= LOW_STOCK_THRESHOLD;
   const off = product.compareAtPrice ? discountPercent(product.compareAtPrice, product.price) : 0;
@@ -61,6 +63,7 @@ export function ProductCard({ product, action, className }: ProductCardProps) {
             <span className="sr-only">No photo yet</span>
           </div>
         )}
+        {corner ? <div className="absolute top-1 right-1 z-10">{corner}</div> : null}
         {off > 0 && !outOfStock ? (
           <Badge tone="offer" className="absolute top-2 left-2">
             {off}% off

@@ -21,6 +21,7 @@ export const STAFF_NAV = {
   admin: [
     { href: "/admin", label: "Overview" },
     { href: "/admin/coupons", label: "Coupons" },
+    { href: "/admin/reviews", label: "Reviews" },
     { href: "/admin/pricing", label: "Fees and limits" },
     { href: "/admin/business", label: "Business details" },
   ],
