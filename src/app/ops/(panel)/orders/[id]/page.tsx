@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { can } from "@/server/auth/authorize";
 import { isAppError } from "@/server/http/errors";
 import { getOpsOrder } from "@/server/modules/orders/ops-orders.query";
+import { getOpsTracking } from "@/server/modules/delivery/tracking.service";
 import { listRefunds } from "@/server/modules/refunds/refunds.service";
 import { requireStaff } from "@/server/web/staff-context";
 
@@ -68,6 +69,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     .reduce((s, r) => s + r.amountPaisa, 0);
   const canApprove = can(principal, "refund:approve");
   const status = o.status as OrderStatusName;
+  const tracking = ["picked_up", "out_for_delivery"].includes(status) ? await getOpsTracking(db, o.id) : null;
   // Prepaid: what was received minus what is already refunded, also after a payment timeout
   // (money that arrived late) and after delivery when the final total came out lower.
   const prepaid = o.paidOnlinePaisa > 0;
@@ -244,6 +246,23 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                 ))}
               </ul>
             )}
+            {tracking ? (
+              <p className="mt-2 text-body-sm text-ink-600">
+                {tracking.live ? "Live" : "Last seen"} {Math.round(tracking.ageSeconds / 60)} min ago
+                {tracking.distanceM !== null
+                  ? ` · ${(tracking.distanceM / 1000).toFixed(1)} km from the address`
+                  : ""}{" "}
+                ·{" "}
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${tracking.lat},${tracking.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-green-800 underline"
+                >
+                  Open in Maps
+                </a>
+              </p>
+            ) : null}
           </Card>
 
           <Card title="Payment">

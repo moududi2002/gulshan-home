@@ -1,6 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import type { Database } from "../db/client";
-import { notifications, orders, outboxEvents, users } from "../db/schema";
+import { notifications, orderItems, orders, outboxEvents, users } from "../db/schema";
+import { serverEnv } from "../env";
+import { queueEmail } from "../notify/email";
 import { queueSms } from "../notify/sms";
 
 /**
@@ -64,6 +66,95 @@ function sms(
   };
 }
 
+/** Order lines and amounts as they are now, for a receipt email. */
+async function receiptPayload(db: Database, orderId: string) {
+  const [o] = await db.select().from(orders).where(eq(orders.id, orderId));
+  const lines = await db
+    .select({
+      name: orderItems.nameSnapshot,
+      label: orderItems.variantLabelSnapshot,
+      quantity: orderItems.quantity,
+      lineTotalPaisa: orderItems.lineTotalPaisa,
+    })
+    .from(orderItems)
+    .where(
+      and(
+        eq(orderItems.orderId, orderId),
+        notInArray(orderItems.fulfilmentStatus, ["removed", "not_found", "substituted"]),
+      ),
+    );
+  return {
+    orderNo: o.orderNo,
+    orderUrl: new URL(`/account/orders/${o.id}`, serverEnv().NEXT_PUBLIC_SITE_URL).toString(),
+    lines,
+    totals: {
+      subtotalPaisa: o.subtotalPaisa,
+      discountPaisa: o.discountPaisa,
+      deliveryFeePaisa: o.deliveryFeePaisa,
+      smallOrderFeePaisa: o.smallOrderFeePaisa,
+      roundingPaisa: o.roundingPaisa,
+      grandTotalPaisa: o.grandTotalPaisa,
+    },
+  };
+}
+
+/** One email per event to the customer's confirmed address (customers without one get none). */
+function email(
+  pick: (
+    p: Record<string, unknown>,
+  ) => { templateKey: string; data?: Record<string, unknown>; receipt?: boolean } | null,
+): Handler {
+  return async (db, ev) => {
+    const choice = pick(ev.payload);
+    if (!choice || typeof ev.payload.orderId !== "string") return;
+    const [o] = await db
+      .select({ userId: orders.userId, orderNo: orders.orderNo, email: users.email })
+      .from(orders)
+      .innerJoin(users, eq(users.id, orders.userId))
+      .where(eq(orders.id, ev.payload.orderId));
+    if (!o?.email) return;
+    const base = choice.receipt
+      ? await receiptPayload(db, ev.payload.orderId)
+      : {
+          orderNo: o.orderNo,
+          orderUrl: new URL(
+            `/account/orders/${ev.payload.orderId}`,
+            serverEnv().NEXT_PUBLIC_SITE_URL,
+          ).toString(),
+        };
+    await queueEmail(db, {
+      userId: o.userId,
+      recipient: o.email,
+      templateKey: choice.templateKey,
+      payload: { ...base, ...choice.data },
+      dedupeKey: `email:${ev.id}`,
+    });
+  };
+}
+
+/** An operations alert to STAFF_ALERT_EMAIL, when one is set. */
+function staffAlert(title: string, detail: (p: Record<string, unknown>) => string): Handler {
+  return async (db, ev) => {
+    const to = serverEnv().STAFF_ALERT_EMAIL;
+    if (!to || typeof ev.payload.orderId !== "string") return;
+    const [o] = await db
+      .select({ orderNo: orders.orderNo })
+      .from(orders)
+      .where(eq(orders.id, ev.payload.orderId));
+    await queueEmail(db, {
+      userId: null,
+      recipient: to,
+      templateKey: "staff_alert",
+      payload: {
+        title: `${title} · ${o?.orderNo ?? ""}`,
+        detail: detail(ev.payload),
+        link: new URL(`/ops/orders/${ev.payload.orderId}`, serverEnv().NEXT_PUBLIC_SITE_URL).toString(),
+      },
+      dedupeKey: `email:${ev.id}`,
+    });
+  };
+}
+
 const all =
   (...hs: Handler[]): Handler =>
   async (db, ev, now) => {
@@ -108,6 +199,7 @@ export const HANDLERS: Record<string, Handler> = {
     inApp("order_placed", () => ({})),
     // An online-payment order is "placed" for the customer only once the payment is verified.
     sms((p) => (p.status === "placed" ? { templateKey: "order_placed" } : null)),
+    email((p) => (p.status === "placed" ? { templateKey: "order_receipt", receipt: true } : null)),
   ),
   "order.status_changed": all(
     inApp("order_status", (p) =>
@@ -119,9 +211,21 @@ export const HANDLERS: Record<string, Handler> = {
       const key = SMS_ON_STATUS[String(p.to)];
       return key ? { templateKey: key } : null;
     }),
+    email((p) => (p.to === "delivered" ? { templateKey: "order_delivered", receipt: true } : null)),
   ),
-  "payment.succeeded": sms((p) =>
-    p.orderPlaced ? { templateKey: "payment_received", data: { amountPaisa: p.amountPaisa } } : null,
+  "payment.succeeded": all(
+    sms((p) =>
+      p.orderPlaced ? { templateKey: "payment_received", data: { amountPaisa: p.amountPaisa } } : null,
+    ),
+    email((p) => (p.orderPlaced ? { templateKey: "order_receipt", receipt: true } : null)),
+  ),
+  "payment.captured_after_close": staffAlert(
+    "Payment arrived after the order closed",
+    (p) => `PayStation confirmed a payment for an order that was ${String(p.status)}. Refund it in full.`,
+  ),
+  "payment.amount_mismatch": staffAlert(
+    "Payment amount does not match",
+    () => "PayStation reports a different amount than the order. The order was not placed; check it.",
   ),
   "order.total_changed": inApp("order_total_changed", (p) => ({
     fromPaisa: p.fromPaisa,
@@ -135,5 +239,6 @@ export const HANDLERS: Record<string, Handler> = {
   "refund.succeeded": all(
     inApp("refund_succeeded", (p) => ({ amountPaisa: p.amountPaisa })),
     sms((p) => ({ templateKey: "refund_succeeded", data: { amountPaisa: p.amountPaisa } })),
+    email((p) => ({ templateKey: "refund_succeeded", data: { amountPaisa: p.amountPaisa } })),
   ),
 };

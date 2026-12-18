@@ -13,6 +13,7 @@ import {
   TRACK_STEPS,
   trackStep,
 } from "@/components/shop/order-status";
+import { LiveTracking } from "@/components/shop/live-tracking";
 import { OrderStatusChip } from "@/components/shop/order-status-chip";
 import { PageSkeleton } from "@/components/shop/page-skeleton";
 import { formatDateTime, formatDay, formatWindow } from "@/lib/dhaka-time";
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { isAppError } from "@/server/http/errors";
 import { getMyDeliveryCode, getMyOrder } from "@/server/modules/orders/orders.query";
 import { listOrderSubstitutions } from "@/server/modules/sourcing/substitution.service";
+import { mapConfig } from "@/server/web/map-config";
 import { param } from "@/server/web/page-params";
 import { getShopContext } from "@/server/web/shop-context";
 
@@ -163,6 +165,12 @@ async function OrderContent({ params, searchParams }: PageProps<"/account/orders
             {deliveryCode}
           </p>
         </div>
+      ) : null}
+
+      {status === "out_for_delivery" ? (
+        <section aria-label="Live tracking" className="mt-4 rounded-lg border border-stone-200 bg-white p-4">
+          <LiveTracking orderId={order.id} map={mapConfig()} />
+        </section>
       ) : null}
 
       {step >= 0 ? (

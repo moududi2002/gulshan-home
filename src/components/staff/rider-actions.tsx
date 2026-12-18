@@ -1,11 +1,15 @@
 "use client";
 
+import { MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { type ApiError, api } from "@/components/shop/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPaisa } from "@/lib/money";
+import { cn } from "@/lib/utils";
+
+const noSubscribe = () => () => {};
 
 function useAction() {
   const router = useRouter();
@@ -191,5 +195,77 @@ export function AssignmentAction({
       )}
       <Err e={error} />
     </div>
+  );
+}
+
+/**
+ * While the rider carries the bags, sends the phone's position every few seconds so the
+ * customer can follow the delivery. Stops by itself when the delivery ends (unmounted).
+ */
+export function LocationSharing({
+  assignmentId,
+  intervalSeconds,
+}: {
+  assignmentId: string;
+  intervalSeconds: number;
+}) {
+  // Read on the client only: Node also has a `navigator` (without geolocation), so checking it
+  // during render would make the server and browser disagree.
+  const supported = useSyncExternalStore(
+    noSubscribe,
+    () => "geolocation" in navigator,
+    () => true,
+  );
+  const [watchState, setState] = useState<"starting" | "on" | "denied" | "unavailable">("starting");
+  const state = supported ? watchState : "unavailable";
+  const [lastSent, setLastSent] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!("geolocation" in navigator)) return;
+    let lastPost = 0;
+    let stopped = false;
+    const id = navigator.geolocation.watchPosition(
+      (pos) => {
+        setState("on");
+        const now = Date.now();
+        if (now - lastPost < intervalSeconds * 1000) return;
+        lastPost = now;
+        api("POST", `/api/v1/rider/assignments/${assignmentId}/location`, {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracyM: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
+        })
+          .then(() => !stopped && setLastSent(Date.now()))
+          .catch(() => {
+            // A missed point is fine; the next one follows in a few seconds.
+          });
+      },
+      (err) => setState(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable"),
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 },
+    );
+    return () => {
+      stopped = true;
+      navigator.geolocation.clearWatch(id);
+    };
+  }, [assignmentId, intervalSeconds]);
+
+  const text =
+    state === "on"
+      ? `Sharing your location with the customer${lastSent ? "" : " (starting)"}.`
+      : state === "denied"
+        ? "Location is blocked. Allow location for this site so the customer can follow the delivery."
+        : state === "unavailable"
+          ? "This phone cannot share its location right now."
+          : "Turning on location sharing…";
+  return (
+    <p
+      role="status"
+      className={cn(
+        "flex items-center gap-2 text-body-sm",
+        state === "denied" || state === "unavailable" ? "text-danger-600" : "text-ink-600",
+      )}
+    >
+      <MapPin className="size-4 shrink-0" aria-hidden /> {text}
+    </p>
   );
 }
