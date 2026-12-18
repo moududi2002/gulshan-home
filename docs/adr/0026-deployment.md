@@ -24,13 +24,19 @@
 
 ## সংযোজন: শেয়ার্ড সার্ভার (2026-12-18)
 
-মালিকের VPS এ আগে থেকেই ~৩০টা অ্যাপ চলে (root এর PM2 আর nvm, সিস্টেম Node 20)। তাই:
+মালিকের VPS এ আগে থেকেই ~৩০টা অ্যাপ চলে: root এর nvm এ Node 24, root এর PM2 6 (`pm2-root`), PostgreSQL 16, Nginx 1.24। মালিকের সিদ্ধান্ত: প্রজেক্ট সেই সার্ভারের ভার্সন আর ধরনেই চলবে। তাই:
 
-- Node 22 শুধু `gulshan` ইউজারের nvm এ; সিস্টেমের Node আর root এর nvm এ হাত দেওয়া হয় না।
-  system ইউজারের `.profile` না থাকলে লগইন shell nvm পায় না, তাই `/etc/skel` থেকে কপি করা হয়।
-- পোর্ট আর build এর heap সীমা `/etc/gulshan-home/deploy.env` থেকে আসে (`GH_PORT`, `GH_BUILD_MEMORY_MB`)।
-  `lib.sh` এখন `GH_PORT` export করে, তাই rollback এও একই পোর্ট থাকে (আগে auto-rollback ডিফল্ট 3000 এ ফিরত)।
+- পুরো প্রজেক্ট Node 24 এ (`.nvmrc`, `engines`, `@types/node`, CI)। Node 24 এ lint, typecheck, unit, DB test, build আর পুরো e2e পাস করেছে।
+- deploy root হিসেবে, root এর PM2 দিয়ে, বাকি অ্যাপের মতো। কিন্তু প্রসেস দুটো চলে লগইনহীন `gulshan` ইউজার হিসেবে (`GH_RUN_AS`, PM2 `uid`/`gid`)। অ্যাপ শুধু release এর `.next` এ লিখতে পারে। `node_modules` root এর থাকে, কারণ pnpm সেটা root এর store এ hard-link করে।
+- পোর্ট আর build এর heap সীমা `/etc/gulshan-home/deploy.env` থেকে আসে (`GH_PORT`, `GH_BUILD_MEMORY_MB`)। মাপা হয়েছে: build এ সব node প্রসেস মিলিয়ে সর্বোচ্চ ~1.2 GB (heap সীমা 1536 MB)।
 - Nginx ফাইল `render-nginx.sh` দিয়ে বানানো হয় (সাবডোমেইনে `www` ব্লক বাদ)।
-- মাপা হয়েছে: build এ সব node প্রসেস মিলিয়ে সর্বোচ্চ ~1.2 GB (heap সীমা 1536 MB)।
+
+পরীক্ষার সময় তিনটা bug পাওয়া গেছে আর ঠিক করা হয়েছে:
+
+1. PM2 একটা অ্যাপের ফোল্ডার মনে রাখে প্রথম চালুর সময় থেকে। অ্যাপ release ফোল্ডার থেকে চালু হলে পরের deploy আর rollback এর reload এ **পুরোনো কোডই চলত** (health 200 আসত বলে ধরা পড়েনি)। এখন অ্যাপ সবসময় `current` symlink থেকে চলে (`cwd`)। পুরোনো ধরনে চালু করা অ্যাপ `pm2_apply` একবার নতুন করে বানায়।
+2. worker এ `exec_mode` ছিল না। `instances` থাকায় PM2 সেটা cluster mode এ চালাত, যেখানে tsx দিয়ে চলা worker সঙ্গে সঙ্গে বন্ধ হয়ে যেত ("errored")। এখন `fork`।
+3. `GH_PORT` export হতো না, তাই auto-rollback ডিফল্ট পোর্ট 3000 এ ফিরত।
+
+যাচাই (sandbox, PM2 6.0.14 + Node 24, root daemon): deploy → deploy → rollback → `pm2 kill` + `resurrect`। প্রতিবার দুটো প্রসেসই `gulshan` হিসেবে চলেছে, `current` যে release দেখায় সেটার কোডই চলেছে, আর health 200 এসেছে।
 
 ধাপগুলো [deployment-shared-server.md](../deployment-shared-server.md) এ।

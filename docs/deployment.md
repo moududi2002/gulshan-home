@@ -45,10 +45,10 @@ sudo apt install -y nginx postgresql-16 certbot age curl git ufw fail2ban unatte
 sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
 ```
 
-Node.js 22 (NodeSource), pnpm আর PM2 বসানো:
+Node.js 24 (NodeSource), pnpm আর PM2 বসানো:
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt install -y nodejs
 sudo corepack enable && corepack prepare pnpm@10 --activate
 sudo npm install -g pm2
