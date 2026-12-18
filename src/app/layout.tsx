@@ -14,11 +14,14 @@ const fraunces = Fraunces({
   display: "swap",
 });
 
+// Bangla text and the ৳ sign only. Not preloaded: the browser fetches a weight only when a
+// page actually shows Bengali characters (unicode-range), which keeps first load light on 4G.
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
-  subsets: ["bengali", "latin"],
+  subsets: ["bengali"],
   weight: ["400", "500", "600"],
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {

@@ -37,11 +37,14 @@ async function ProductPageContent({ params }: PageProps<"/p/[slug]">) {
   return (
     <Container className="py-8">
       <nav aria-label="Breadcrumb" className="text-body-sm text-ink-600">
-        <Link href="/shop" className="hover:text-green-700">
+        <Link href="/shop" className="inline-flex min-h-11 items-center hover:text-green-700">
           Shop
         </Link>
         <span aria-hidden="true"> / </span>
-        <Link href={`/c/${p.category.slug}`} className="hover:text-green-700">
+        <Link
+          href={`/c/${p.category.slug}`}
+          className="inline-flex min-h-11 items-center hover:text-green-700"
+        >
           {p.category.nameEn}
         </Link>
       </nav>

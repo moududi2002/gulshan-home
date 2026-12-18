@@ -25,6 +25,7 @@ import { listOrderSubstitutions } from "@/server/modules/sourcing/substitution.s
 import { mapConfig } from "@/server/web/map-config";
 import { param } from "@/server/web/page-params";
 import { getShopContext } from "@/server/web/shop-context";
+import { SummaryRow } from "@/components/shop/summary-row";
 
 export const metadata: Metadata = { title: "Order details", robots: { index: false } };
 
@@ -34,20 +35,6 @@ const LINE_NOTE: Record<string, string> = {
   substituted: "Replaced",
   price_changed: "Price changed, waiting for you",
 };
-
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div
-      className={cn(
-        "flex justify-between gap-4",
-        strong ? "text-body font-semibold" : "text-body-sm text-ink-600",
-      )}
-    >
-      <dt>{label}</dt>
-      <dd className="tabular-nums">{value}</dd>
-    </div>
-  );
-}
 
 async function OrderContent({ params, searchParams }: PageProps<"/account/orders/[id]">) {
   const { id } = await params;
@@ -299,27 +286,25 @@ async function OrderContent({ params, searchParams }: PageProps<"/account/orders
               Payment
             </h2>
             <dl className="mt-3 space-y-2">
-              <Row label="Items" value={formatPaisa(order.subtotalPaisa)} />
+              <SummaryRow label="Items" value={formatPaisa(order.subtotalPaisa)} />
               {order.discountPaisa > 0 ? (
-                <Row label="Discount" value={`−${formatPaisa(order.discountPaisa)}`} />
+                <SummaryRow label="Discount" value={`−${formatPaisa(order.discountPaisa)}`} />
               ) : null}
-              <Row
+              <SummaryRow
                 label="Delivery"
                 value={order.deliveryFeePaisa > 0 ? formatPaisa(order.deliveryFeePaisa) : "Free"}
               />
               {order.smallOrderFeePaisa > 0 ? (
-                <Row label="Small order fee" value={formatPaisa(order.smallOrderFeePaisa)} />
+                <SummaryRow label="Small order fee" value={formatPaisa(order.smallOrderFeePaisa)} />
               ) : null}
-              {order.vatPaisa > 0 ? <Row label="VAT" value={formatPaisa(order.vatPaisa)} /> : null}
+              {order.vatPaisa > 0 ? <SummaryRow label="VAT" value={formatPaisa(order.vatPaisa)} /> : null}
               {order.roundingPaisa !== 0 ? (
-                <Row
+                <SummaryRow
                   label="Cash rounding"
                   value={`${order.roundingPaisa < 0 ? "−" : ""}${formatPaisa(Math.abs(order.roundingPaisa))}`}
                 />
               ) : null}
-              <div className="border-t border-stone-200 pt-3">
-                <Row strong label="Total" value={formatPaisa(order.grandTotalPaisa)} />
-              </div>
+              <SummaryRow strong label="Total" value={formatPaisa(order.grandTotalPaisa)} />
             </dl>
             <p className="mt-3 text-body-sm text-ink-600">
               {order.paymentMethod === "cod"

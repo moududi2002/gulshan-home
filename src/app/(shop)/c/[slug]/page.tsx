@@ -43,7 +43,7 @@ async function CategoryPageContent({ params, searchParams }: PageProps<"/c/[slug
       <nav aria-label="Breadcrumb" className="text-body-sm text-ink-600">
         <ol className="flex flex-wrap items-center gap-1">
           <li>
-            <Link href="/shop" className="hover:text-green-700">
+            <Link href="/shop" className="inline-flex min-h-11 items-center hover:text-green-700">
               Shop
             </Link>
           </li>
@@ -55,7 +55,10 @@ async function CategoryPageContent({ params, searchParams }: PageProps<"/c/[slug
                   {c.nameEn}
                 </span>
               ) : (
-                <Link href={`/c/${c.slug}`} className="hover:text-green-700">
+                <Link
+                  href={`/c/${c.slug}`}
+                  className="inline-flex min-h-11 items-center hover:text-green-700"
+                >
                   {c.nameEn}
                 </Link>
               )}

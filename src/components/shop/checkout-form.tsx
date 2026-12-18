@@ -12,6 +12,7 @@ import type { LatLng, MapConfig } from "@/components/maps/google-maps";
 import { AddressPin } from "./address-pin";
 import { ApiError, api } from "./api";
 import { useCart } from "./cart-context";
+import { SummaryRow } from "@/components/shop/summary-row";
 
 export type CheckoutAddress = {
   id: string;
@@ -106,20 +107,6 @@ function Choice({
       />
       <span className="min-w-0 flex-1">{children}</span>
     </label>
-  );
-}
-
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div
-      className={cn(
-        "flex justify-between gap-4",
-        strong ? "text-body font-semibold" : "text-body-sm text-ink-600",
-      )}
-    >
-      <dt>{label}</dt>
-      <dd className="tabular-nums">{value}</dd>
-    </div>
   );
 }
 
@@ -674,7 +661,7 @@ export function CheckoutForm({
               rows={3}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="rounded-sm border border-stone-200 bg-white p-3 text-body outline-none hover:border-stone-400 focus:border-green-600"
+              className="rounded-sm border border-stone-200 bg-white p-3 text-body outline-none hover:border-stone-400 focus:border-green-600 focus:outline-2 focus:outline-offset-0 focus:outline-green-600 focus:outline-solid"
             />
           </div>
         </Section>
@@ -687,30 +674,28 @@ export function CheckoutForm({
         <h2 className="text-h3 font-semibold">Order summary</h2>
         {shown ? (
           <dl className="mt-4 space-y-2">
-            <Row label={`Items (${cart.itemCount})`} value={formatPaisa(shown.itemsSubtotalPaisa)} />
+            <SummaryRow label={`Items (${cart.itemCount})`} value={formatPaisa(shown.itemsSubtotalPaisa)} />
             {shown.discountPaisa > 0 ? (
-              <Row
+              <SummaryRow
                 label={coupon ? `Coupon ${coupon.code}` : "Discount"}
                 value={`−${formatPaisa(shown.discountPaisa)}`}
               />
             ) : null}
-            <Row
+            <SummaryRow
               label="Delivery"
               value={shown.deliveryFeeWaived ? "Free" : formatPaisa(shown.deliveryFeePaisa)}
             />
             {shown.smallOrderFeePaisa > 0 ? (
-              <Row label="Small order fee" value={formatPaisa(shown.smallOrderFeePaisa)} />
+              <SummaryRow label="Small order fee" value={formatPaisa(shown.smallOrderFeePaisa)} />
             ) : null}
-            {shown.vatPaisa > 0 ? <Row label="VAT" value={formatPaisa(shown.vatPaisa)} /> : null}
+            {shown.vatPaisa > 0 ? <SummaryRow label="VAT" value={formatPaisa(shown.vatPaisa)} /> : null}
             {shown.roundingPaisa !== 0 ? (
-              <Row
+              <SummaryRow
                 label={method === "cod" ? "Cash rounding" : "Rounding"}
                 value={`${shown.roundingPaisa < 0 ? "−" : ""}${formatPaisa(Math.abs(shown.roundingPaisa))}`}
               />
             ) : null}
-            <div className="border-t border-stone-200 pt-3">
-              <Row strong label="Total to pay" value={formatPaisa(shown.grandTotalPaisa)} />
-            </div>
+            <SummaryRow strong label="Total to pay" value={formatPaisa(shown.grandTotalPaisa)} />
           </dl>
         ) : null}
         <p className="mt-3 text-caption text-ink-600">

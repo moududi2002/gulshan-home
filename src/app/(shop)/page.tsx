@@ -58,9 +58,10 @@ function SectionHeading({ title, subtitleBn, href }: { title: string; subtitleBn
       {href ? (
         <Link
           href={href}
-          className="flex shrink-0 items-center gap-1 text-body-sm font-medium text-green-700 underline-offset-4 hover:underline"
+          className="flex min-h-11 shrink-0 items-center gap-1 text-body-sm font-medium text-green-700 underline-offset-4 hover:underline"
         >
-          See all <ArrowRight className="size-4" aria-hidden="true" />
+          See all<span className="sr-only"> {title}</span>{" "}
+          <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       ) : null}
     </div>
@@ -167,7 +168,7 @@ async function HomePageContent() {
               </p>
               <Link
                 href="/c/fruits-vegetables"
-                className="mt-4 inline-flex items-center gap-1 text-body-sm font-medium text-green-700 underline-offset-4 hover:underline"
+                className="mt-2 inline-flex min-h-11 items-center gap-1 text-body-sm font-medium text-green-700 underline-offset-4 hover:underline"
               >
                 See all fruits & vegetables <ArrowRight className="size-4" aria-hidden="true" />
               </Link>

@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatPaisa } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { cartRequest, useCart } from "./cart-context";
+import { SummaryRow } from "@/components/shop/summary-row";
 
 const ISSUE_TEXT: Record<string, string> = {
   unavailable: "No longer sold. Remove it to continue.",
@@ -21,20 +22,6 @@ const PREFERENCES = [
   { value: "call_me", label: "Call me first" },
   { value: "no_substitute", label: "Don't replace, skip it" },
 ] as const;
-
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div
-      className={cn(
-        "flex justify-between gap-4",
-        strong ? "text-body font-semibold" : "text-body-sm text-ink-600",
-      )}
-    >
-      <dt>{label}</dt>
-      <dd className="tabular-nums">{value}</dd>
-    </div>
-  );
-}
 
 /** Full cart: lines with steppers and substitution choice, and the fee estimate for the area. */
 export function CartView({ signedIn }: { signedIn: boolean }) {
@@ -144,30 +131,32 @@ export function CartView({ signedIn }: { signedIn: boolean }) {
             Order summary
           </h2>
           {est ? (
-            <dl className="mt-4 flex flex-col gap-2">
-              <Row label={`Items (${cart.itemCount})`} value={formatPaisa(est.itemsSubtotalPaisa)} />
-              <Row
-                label={`Delivery to ${cart.zone?.nameEn}`}
-                value={est.deliveryFeePaisa ? formatPaisa(est.deliveryFeePaisa) : "Free"}
-              />
-              {est.smallOrderFeePaisa ? (
-                <Row label="Small order fee" value={formatPaisa(est.smallOrderFeePaisa)} />
-              ) : null}
-              {est.roundingPaisa ? (
-                <Row label="Rounding (cash)" value={formatPaisa(est.roundingPaisa)} />
-              ) : null}
-              <div className="mt-2 border-t border-stone-200 pt-3">
-                <Row label="Estimated total" value={formatPaisa(est.grandTotalPaisa)} strong />
-              </div>
+            <>
+              <dl className="mt-4 flex flex-col gap-2">
+                <SummaryRow label={`Items (${cart.itemCount})`} value={formatPaisa(est.itemsSubtotalPaisa)} />
+                <SummaryRow
+                  label={`Delivery to ${cart.zone?.nameEn}`}
+                  value={est.deliveryFeePaisa ? formatPaisa(est.deliveryFeePaisa) : "Free"}
+                />
+                {est.smallOrderFeePaisa ? (
+                  <SummaryRow label="Small order fee" value={formatPaisa(est.smallOrderFeePaisa)} />
+                ) : null}
+                {est.roundingPaisa ? (
+                  <SummaryRow label="Rounding (cash)" value={formatPaisa(est.roundingPaisa)} />
+                ) : null}
+                <SummaryRow label="Estimated total" value={formatPaisa(est.grandTotalPaisa)} strong />
+              </dl>
               {est.blockers.includes("below_min_order") ? (
-                <p className="text-body-sm text-danger-600">Your order is below the minimum for this area.</p>
+                <p className="mt-2 text-body-sm text-danger-600">
+                  Your order is below the minimum for this area.
+                </p>
               ) : null}
               {!est.codAvailable ? (
-                <p className="text-body-sm text-warning-600">
+                <p className="mt-2 text-body-sm text-warning-600">
                   Cash on delivery is not available for this amount.
                 </p>
               ) : null}
-            </dl>
+            </>
           ) : (
             <p className="mt-3 text-body-sm text-ink-600">
               <Link href="/delivery-area" className="font-medium text-green-700 underline">

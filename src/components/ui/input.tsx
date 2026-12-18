@@ -39,7 +39,7 @@ export function Input({
         className={cn(
           "flex h-11 items-center gap-2 rounded-sm border bg-white px-3",
           "transition-colors duration-120 ease-enter",
-          "focus-within:border-green-600 focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-green-600/25",
+          "focus-within:border-green-600 focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-green-600",
           error ? "border-danger-600" : "border-stone-200 hover:border-stone-400",
           (disabled || readOnly) && "bg-stone-100",
           disabled && "opacity-60",
