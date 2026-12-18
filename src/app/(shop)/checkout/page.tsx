@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CheckoutForm } from "@/components/shop/checkout-form";
 import { Container } from "@/components/shop/container";
 import { PageSkeleton } from "@/components/shop/page-skeleton";
+import { livePaymentMethods } from "@/server/modules/orders/checkout.service";
 import { getSetting } from "@/server/modules/settings/settings.service";
 import { listAddresses } from "@/server/modules/zones/address.service";
 import { getSlots } from "@/server/modules/zones/zones.service";
@@ -17,11 +18,15 @@ async function CheckoutContent() {
   if (cart.itemCount === 0) redirect("/cart");
   if (!zoneCode || !cart.zone) redirect("/delivery-area");
 
-  const [addresses, slots, modes] = await Promise.all([
+  const [addresses, slots, modes, payments] = await Promise.all([
     listAddresses(db, userId),
     getSlots(db, zoneCode),
     getSetting(db, "delivery_modes"),
+    getSetting(db, "payments"),
   ]);
+  // Offered = switched on by the admin AND actually connected (credentials present).
+  const live = livePaymentMethods();
+  const methods = payments.enabledMethods.filter((m) => live.has(m)) as ("cod" | "paystation")[];
 
   return (
     <Container className="py-8">
@@ -44,6 +49,8 @@ async function CheckoutContent() {
         otherAreaAddresses={addresses.filter((a) => a.zoneCode !== zoneCode).length}
         slots={slots}
         asap={modes.asapEnabled ? { targetMinutes: modes.asapTargetMinutes } : null}
+        paymentMethods={methods}
+        onlineChargeToCustomer={payments.gatewayChargePaidBy === "customer"}
       />
     </Container>
   );

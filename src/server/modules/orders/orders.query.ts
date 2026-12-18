@@ -113,6 +113,7 @@ export async function getMyDeliveryCode(db: Database, userId: string, orderId: s
     .where(
       and(
         eq(notifications.userId, userId),
+        eq(notifications.channel, "in_app"),
         eq(notifications.templateKey, "delivery_code"),
         sql`${notifications.payload}->>'orderId' = ${orderId}`,
       ),

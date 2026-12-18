@@ -5,7 +5,7 @@ export const checkoutInput = z
     addressId: z.uuid(),
     deliveryType: z.enum(["scheduled", "asap"]),
     slotId: z.uuid().nullable().optional(),
-    paymentMethod: z.enum(["cod", "bkash", "nagad", "sslcommerz"]),
+    paymentMethod: z.enum(["cod", "bkash", "nagad", "sslcommerz", "paystation"]),
     customerNote: z.string().trim().max(500).nullable().optional(),
     /** One coupon per order; checked again on the server. */
     couponCode: z.string().trim().min(1).max(30).nullable().optional(),

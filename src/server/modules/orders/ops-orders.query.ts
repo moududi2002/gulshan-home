@@ -7,6 +7,7 @@ import {
   orderItems,
   orderStatusHistory,
   orders,
+  payments,
   products,
   productSubstitutions,
   productVariants,
@@ -88,7 +89,7 @@ export async function getOpsOrder(db: Database, principal: Principal, orderId: s
   const piiScope = scopeFor(principal.roles, "customer:read_pii");
   const showPii = !!piiScope && inScope(principal, piiScope, { zoneId: o.zone.id });
 
-  const [lines, requests, subs, assignments, timeline] = await Promise.all([
+  const [lines, requests, subs, assignments, timeline, paymentRows] = await Promise.all([
     db
       .select({
         id: orderItems.id,
@@ -162,7 +163,23 @@ export async function getOpsOrder(db: Database, principal: Principal, orderId: s
       .from(orderStatusHistory)
       .where(eq(orderStatusHistory.orderId, o.order.id))
       .orderBy(asc(orderStatusHistory.createdAt), asc(orderStatusHistory.id)),
+    db
+      .select({
+        id: payments.id,
+        provider: payments.provider,
+        status: payments.status,
+        amountPaisa: payments.amountPaisa,
+        trxId: payments.providerTrxId,
+        verifiedAt: payments.verifiedAt,
+        failureReason: payments.failureReason,
+      })
+      .from(payments)
+      .where(eq(payments.orderId, o.order.id))
+      .orderBy(asc(payments.createdAt)),
   ]);
+  const captured = paymentRows.find((p) =>
+    ["succeeded", "partially_refunded", "refunded"].includes(p.status),
+  );
 
   const status = o.order.status;
   const canMove = can(principal, "order:transition:ops");
@@ -203,6 +220,9 @@ export async function getOpsOrder(db: Database, principal: Principal, orderId: s
     sourcing: requests,
     assignments,
     timeline,
+    payments: paymentRows,
+    /** Money actually received online (prepaid orders); refunds come out of this. */
+    paidOnlinePaisa: captured && captured.provider !== "cod" ? captured.amountPaisa : 0,
     nextMoves,
     can: {
       assignRider: can(principal, "delivery:assign") && status === "packed",

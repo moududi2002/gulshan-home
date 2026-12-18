@@ -23,6 +23,7 @@ import {
   stores,
 } from "../../db/schema";
 import type { AddressSnapshot } from "../../db/schema/orders";
+import { serverEnv } from "../../env";
 import type { RequestMeta } from "../../http/context";
 import { AppError } from "../../http/errors";
 import { priceOrder } from "../finance/finance.service";
@@ -39,8 +40,15 @@ import type { CheckoutInput } from "./checkout.schema";
  * payment record and outbox event → empty the cart. Any failure rolls everything back.
  */
 
-/** Gateways with a finished, verified integration. Online methods arrive in Phase 6. */
-const LIVE_GATEWAYS = new Set<string>(["cod"]);
+/**
+ * Methods that can take an order right now: cash, and PayStation once its merchant credentials
+ * are configured (ADR 0020). bKash, Nagad and SSLCommerz have no direct integration.
+ */
+export function livePaymentMethods(): Set<string> {
+  const live = new Set<string>(["cod"]);
+  if (serverEnv().PAYSTATION_MODE) live.add("paystation");
+  return live;
+}
 
 export type CheckoutResult = {
   order: { id: string; orderNo: string; status: string; grandTotalPaisa: number; paymentMethod: string };
@@ -112,7 +120,7 @@ export async function placeOrder(
   if (!enabledMethods.includes(input.paymentMethod)) {
     throw new AppError("bad_request", "This payment method is not offered.");
   }
-  if (!LIVE_GATEWAYS.has(input.paymentMethod)) {
+  if (!livePaymentMethods().has(input.paymentMethod)) {
     throw new AppError(
       "service_unavailable",
       "Online payment is not available yet. Please choose cash on delivery.",

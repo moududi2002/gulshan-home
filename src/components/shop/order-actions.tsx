@@ -141,3 +141,36 @@ export function SignOutButton() {
     </Button>
   );
 }
+
+/** Opens PayStation's page for an order waiting for online payment. */
+export function PayNowButton({ orderId, label = "Pay now" }: { orderId: string; label?: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { paymentUrl } = await api<{ paymentUrl: string }>(
+        "POST",
+        `/api/v1/me/orders/${orderId}/pay`,
+        {},
+      );
+      window.location.assign(paymentUrl);
+    } catch (err) {
+      setError((err as ApiError).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <Button loading={busy} onClick={pay}>
+        {label}
+      </Button>
+      <p aria-live="polite" className="mt-2 text-body-sm text-danger-600 empty:hidden">
+        {error}
+      </p>
+    </div>
+  );
+}

@@ -87,7 +87,7 @@ export const substitutionStatus = pgEnum("substitution_status", [
 ]);
 
 // Payments
-export const paymentMethod = pgEnum("payment_method", ["cod", "bkash", "nagad", "sslcommerz"]);
+export const paymentMethod = pgEnum("payment_method", ["cod", "bkash", "nagad", "sslcommerz", "paystation"]);
 export const paymentStatus = pgEnum("payment_status", [
   "initiated",
   "pending",

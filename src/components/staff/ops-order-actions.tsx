@@ -511,11 +511,15 @@ export function RefundActions({
         </div>
       ) : null}
       {status === "approved" ? (
-        provider === "cod" ? (
+        provider === "cod" || provider === "paystation" ? (
           <div className="flex flex-wrap items-end gap-2">
             <Input
               className="min-w-48 flex-1"
-              label="Cash receipt or transfer reference"
+              label={
+                provider === "paystation"
+                  ? "Refund reference from the PayStation merchant panel"
+                  : "Cash receipt or transfer reference"
+              }
               value={reference}
               onChange={(e) => setReference(e.target.value)}
             />
@@ -534,7 +538,7 @@ export function RefundActions({
           </div>
         ) : (
           <p className="text-body-sm text-ink-600">
-            Online refunds go back through the payment gateway once it is connected.
+            This gateway has no refund connection. Send the money back from its merchant panel first.
           </p>
         )
       ) : null}

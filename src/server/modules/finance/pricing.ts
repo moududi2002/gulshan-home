@@ -3,7 +3,7 @@ import type { PricingSnapshot } from "../../db/schema/orders";
 /** The values of one zone_pricing_rules version that pricing needs. */
 export type ZonePricing = PricingSnapshot["zonePricingRule"];
 
-export type PaymentMethodKey = "cod" | "bkash" | "nagad" | "sslcommerz";
+export type PaymentMethodKey = "cod" | "bkash" | "nagad" | "sslcommerz" | "paystation";
 
 export type OrderPricingInput = {
   /** Sum of line totals at current selling prices (after product-level promotions). */
@@ -22,6 +22,14 @@ export type OrderPricingResult = PricingSnapshot["breakdown"] & {
   /** Problems that stop checkout; empty = order can be placed. */
   blockers: ("below_min_order" | "cod_limit_exceeded")[];
 };
+
+/**
+ * Whole-taka totals: cash (when the setting asks for it) and gateways that only accept whole
+ * taka amounts (PayStation's payment_amount is an integer). The difference is its own line.
+ */
+export function roundsToTaka(method: PaymentMethodKey, codRoundToTaka: boolean): boolean {
+  return method === "paystation" || (method === "cod" && codRoundToTaka);
+}
 
 function assertPaisa(name: string, v: number) {
   if (!Number.isSafeInteger(v) || v < 0)
@@ -59,7 +67,7 @@ export function computeOrderPricing(rule: ZonePricing, input: OrderPricingInput)
 
   const beforeRounding = subtotal - input.discountPaisa + deliveryFeePaisa + smallOrderFeePaisa + vat;
   let roundingPaisa = 0;
-  if (input.paymentMethod === "cod" && input.codRoundToTaka) {
+  if (roundsToTaka(input.paymentMethod, input.codRoundToTaka)) {
     // Round half up to the nearest whole taka; the difference is stored as its own line.
     roundingPaisa = Math.round(beforeRounding / 100) * 100 - beforeRounding;
   }
@@ -148,10 +156,9 @@ export function repriceAfterFulfilment(
       ? Math.min(fresh.smallOrderFeePaisa, checkout.smallOrderFeePaisa)
       : fresh.smallOrderFeePaisa;
   const beforeRounding = input.itemsSubtotalPaisa - discountPaisa + deliveryFeePaisa + smallOrderFeePaisa;
-  const roundingPaisa =
-    input.paymentMethod === "cod" && input.codRoundToTaka
-      ? Math.round(beforeRounding / 100) * 100 - beforeRounding
-      : 0;
+  const roundingPaisa = roundsToTaka(input.paymentMethod, input.codRoundToTaka)
+    ? Math.round(beforeRounding / 100) * 100 - beforeRounding
+    : 0;
   return {
     itemsSubtotalPaisa: input.itemsSubtotalPaisa,
     discountPaisa,

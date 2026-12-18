@@ -302,9 +302,11 @@ describe("checkout", () => {
     await setCartItem(db, { userId: c.userId }, { variantId: oil, quantity: 0 });
     await setCartItem(db, { userId: c.userId }, { variantId: ghee, quantity: 2 }); // ৳6,000 > ৳5,000 COD limit
     expect(await attempt({})).toBe("bad_request:cod_limit_exceeded");
-    expect(await attempt({ paymentMethod: "bkash" })).toMatch(
+    // PayStation is switched on in settings but has no credentials here: not taken.
+    expect(await attempt({ paymentMethod: "paystation" })).toMatch(
       /^service_unavailable:Online payment is not available/,
     );
+    expect(await attempt({ paymentMethod: "bkash" })).toBe("bad_request:This payment method is not offered.");
     expect(await attempt({ paymentMethod: "nagad" })).toBe("bad_request:This payment method is not offered.");
 
     await setCartItem(db, { userId: c.userId }, { variantId: ghee, quantity: 0 });

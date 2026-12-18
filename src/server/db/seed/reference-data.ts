@@ -138,9 +138,9 @@ export const SETTING_SEED: { key: string; value: unknown; description: string }[
   },
   {
     key: "payments",
-    value: { enabledMethods: ["cod", "bkash"], codRoundToTaka: true },
+    value: { enabledMethods: ["cod", "paystation"], codRoundToTaka: true, gatewayChargePaidBy: "merchant" },
     description:
-      "Payment methods live at launch; Nagad and SSLCommerz added when merchant accounts exist (PRD Q10)",
+      "Payment methods offered at checkout. PayStation carries bKash, Nagad and cards (owner, 2026-12-18); it works only once its merchant credentials are set",
   },
 ];
 
